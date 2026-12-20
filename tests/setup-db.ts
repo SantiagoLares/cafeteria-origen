@@ -10,12 +10,24 @@ vi.mock('../src/db', async () => {
   const { join } = await import('node:path');
 
   const memoria = new PGlite();
+
   await memoria.exec(
-    readFileSync(join(process.cwd(), 'docker', 'initdb', '01-esquema.sql'), 'utf8'),
+    readFileSync(
+      join(process.cwd(), 'docker', 'initdb', '01-esquema.sql'),
+      'utf8',
+    ),
   );
 
   return {
-    query: vi.fn((texto: string, parametros: unknown[] = []) => memoria.query(texto, parametros)),
-    pool: { end: async () => undefined },
+    query: vi.fn(
+      (texto: string, parametros: unknown[] = []) =>
+        memoria.query(texto, parametros),
+    ),
+
+    pool: {
+      end: async () => undefined,
+    },
+
+    esBaseDePruebaAislada: vi.fn(() => true),
   };
 });
