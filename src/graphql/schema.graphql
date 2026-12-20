@@ -14,6 +14,7 @@ type Producto {
   id: ID!
   tipo: TipoProducto!
   nombre: String!
+  descripcion: String
   tamanio: String
   gramosCafe: Int
   variedad: Variedad

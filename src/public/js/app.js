@@ -75,24 +75,41 @@
 
 
   /* ------------------------------------------------------------- catálogo */
-  function urlCatalogo() {
-    var params = new URLSearchParams();
-    if (estado.tipo) params.set('tipo', estado.tipo);
-    if (estado.variedad) params.set('variedad', estado.variedad);
-    if (estado.q) params.set('q', estado.q);
-    var s = params.toString();
-    return '/productos' + (s ? '?' + s : '');
+  var QUERY_PRODUCTOS =
+    'query Productos($filtro: FiltroProductos) {' +
+    '  productos(filtro: $filtro) { id nombre tipo tamanio precio descripcion variedad { nombre } }' +
+    '}';
+
+  var TIPOS = { espresso: 'EXPRESO', filtrado: 'FILTRADO', pasteleria: 'PASTELERIA' };
+
+  /* Traduce un producto de GraphQL a la forma que ya dibuja renderProductos. */
+  function aFormaDelMenu(p) {
+    return {
+      id: p.id,
+      nombre: p.nombre,
+      precio: p.precio,
+      descripcion: p.descripcion,
+      tipo: p.tipo.toLowerCase(),
+      variedad: p.variedad ? p.variedad.nombre : null,
+      tamano: p.tamanio,
+    };
   }
 
   function cargarProductos() {
-    return api(urlCatalogo()).then(function (resp) {
-      if (!resp.ok) {
-        renderErrorProductos(resp.data && resp.data.error);
-        return;
-      }
-      renderProductos(resp.data.productos);
-      renderResultado(resp.data.filtros, resp.data.total);
-    });
+    var filtro = {};
+    if (estado.tipo) filtro.tipo = TIPOS[estado.tipo];
+    if (estado.variedad) filtro.origen = estado.variedad;
+    if (estado.q) filtro.texto = estado.q;
+
+    return Origen.consultar(QUERY_PRODUCTOS, { filtro: filtro })
+      .then(function (data) {
+        var productos = data.productos.map(aFormaDelMenu);
+        renderProductos(productos);
+        renderResultado({ q: estado.q }, productos.length);
+      })
+      .catch(function (err) {
+        renderErrorProductos(err.message);
+      });
   }
 
   
@@ -491,15 +508,7 @@ function renderProductos(productos) {
     $('#form-resena').addEventListener('submit', enviarReseña);
 
     // Carga inicial
-    api(urlCatalogo()).then(function (resp) {
-      if (resp.ok) {
-        (resp.data.productos || []).forEach(function (p) { window.__productos[p.id] = p; });
-        renderProductos(resp.data.productos);
-        renderResultado(resp.data.filtros, resp.data.total);
-      } else {
-        renderErrorProductos(resp.data.error);
-      }
-    });
+    cargarProductos();
     cargarReseñas();
     renderCarrito();
   }

@@ -145,6 +145,7 @@ export type Pedido = {
 
 export type Producto = {
   __typename?: 'Producto';
+  descripcion?: Maybe<Scalars['String']['output']>;
   gramosCafe?: Maybe<Scalars['Int']['output']>;
   id: Scalars['ID']['output'];
   nombre: Scalars['String']['output'];
@@ -401,6 +402,7 @@ export type PedidoResolvers<ContextType = Contexto, ParentType extends Resolvers
 }>;
 
 export type ProductoResolvers<ContextType = Contexto, ParentType extends ResolversParentTypes['Producto'] = ResolversParentTypes['Producto']> = ResolversObject<{
+  descripcion?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   gramosCafe?: Resolver<Maybe<ResolversTypes['Int']>, ParentType, ContextType>;
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   nombre?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
