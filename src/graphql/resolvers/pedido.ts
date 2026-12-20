@@ -1,7 +1,9 @@
+
 import { z } from 'zod';
 import * as pedidos from '../../services/pedidos.service';
 import type { ErrorHttp } from '../../tipos';
 import { parsearIdEntero } from '../../validacion';
+import { exigirRol } from '../autorizacion';
 import { errorApi } from '../errores';
 import type { EstadoPedido, Resolvers } from '../generated/tipos';
 import { validar, validarPaginacion } from '../validacion';
@@ -26,20 +28,29 @@ function normalizarEstado(estado: string): EstadoPedido {
   if (ESTADOS_VALIDOS.has(estado as EstadoPedido)) {
     return estado as EstadoPedido;
   }
+
   return ESTADOS_LEGACY[estado.toLowerCase()] ?? 'PENDIENTE';
 }
 
 function formatearFechaIso(fecha: Date | string): string {
-  return fecha instanceof Date ? fecha.toISOString() : new Date(fecha).toISOString();
+  return fecha instanceof Date
+    ? fecha.toISOString()
+    : new Date(fecha).toISOString();
 }
 
 const ProductoIdSchema = z
-  .union([z.number(), z.string()], 'El identificador del producto debe ser un entero positivo.')
+  .union(
+    [z.number(), z.string()],
+    'El identificador del producto debe ser un entero positivo.',
+  )
   .transform((valor) => parsearIdEntero(valor))
-  .pipe(z.number('El identificador del producto debe ser un entero positivo.'));
+  .pipe(
+    z.number('El identificador del producto debe ser un entero positivo.'),
+  );
 
 const ItemPedidoInputSchema = z.object({
   productoId: ProductoIdSchema,
+
   cantidad: z
     .number('La cantidad debe ser un número entero.')
     .int('La cantidad debe ser un número entero.')
@@ -53,6 +64,7 @@ export const NuevoPedidoInputSchema = z.object({
     .int('El identificador de mesa debe ser un número entero.')
     .positive('El identificador de mesa debe ser positivo.')
     .nullish(),
+
   items: z
     .array(ItemPedidoInputSchema, 'Los ítems del pedido deben ser una lista.')
     .min(1, 'El pedido debe incluir al menos un ítem.')
@@ -63,6 +75,7 @@ export const NuevoPedidoSchema = NuevoPedidoInputSchema;
 
 export const resolversPedido: Resolvers = {
   Query: {
+    // Se conserva el seguimiento público de un pedido por ID.
     pedido: async (_raiz, { id }) => pedidos.obtenerPorId(id),
   },
 
@@ -77,9 +90,15 @@ export const resolversPedido: Resolvers = {
         });
       } catch (err) {
         const httpErr = err as ErrorHttp;
-        if (typeof httpErr.status === 'number' && httpErr.status >= 400 && httpErr.status < 500) {
+
+        if (
+          typeof httpErr.status === 'number' &&
+          httpErr.status >= 400 &&
+          httpErr.status < 500
+        ) {
           throw errorApi('BAD_USER_INPUT', httpErr.message);
         }
+
         throw err;
       }
     },
@@ -87,34 +106,67 @@ export const resolversPedido: Resolvers = {
 
   Pedido: {
     id: (p) => String(p.id),
-    mesa: (p, _args, ctx) => (p.mesa_id != null ? ctx.loaders.mesaPorId.load(p.mesa_id) : null),
+
+    mesa: (p, _args, ctx) =>
+      p.mesa_id != null
+        ? ctx.loaders.mesaPorId.load(p.mesa_id)
+        : null,
+
     estado: (p) => normalizarEstado(p.estado),
-    items: (p, _args, ctx) => ctx.loaders.itemsPorPedidoId.load(p.id),
+
+    items: (p, _args, ctx) =>
+      ctx.loaders.itemsPorPedidoId.load(p.id),
+
     total: (p) => Number(p.total),
+
     creadoEn: (p) => formatearFechaIso(p.creado_en),
   },
 
   ItemPedido: {
     producto: async (item, _args, ctx) => {
-      const producto = await ctx.loaders.productoPorId.load(item.producto_id);
+      const producto = await ctx.loaders.productoPorId.load(
+        item.producto_id,
+      );
+
       if (!producto) {
-        throw errorApi('NOT_FOUND', 'El producto del ítem no existe.');
+        throw errorApi(
+          'NOT_FOUND',
+          'El producto del ítem no existe.',
+        );
       }
+
       return producto;
     },
+
     cantidad: (item) => item.cantidad,
-    subtotal: (item) => Number(item.precio_unitario) * item.cantidad,
+
+    subtotal: (item) =>
+      Number(item.precio_unitario) * item.cantidad,
   },
 
   Mesa: {
     id: (m) => String(m.id),
+
     numero: (m) => m.numero,
+
     pedidos: async (mesa, args, ctx) => {
+      // Falla 30: autorización por campo.
+      // Solo el personal puede consultar todos los pedidos de una mesa.
+      // El control se realiza antes de acceder al DataLoader.
+      exigirRol(ctx, 'barista', 'mozo', 'admin');
+
       const { limite, offset } = validarPaginacion(args);
-      const lista = await ctx.loaders.pedidosPorMesaId.load(mesa.id);
+
+      const lista = await ctx.loaders.pedidosPorMesaId.load(
+        mesa.id,
+      );
+
       const filtrada = args.estado
-        ? lista.filter((p) => normalizarEstado(p.estado) === args.estado)
+        ? lista.filter(
+            (p) => normalizarEstado(p.estado) === args.estado,
+          )
         : lista;
+
       return filtrada.slice(offset, offset + limite);
     },
   },
