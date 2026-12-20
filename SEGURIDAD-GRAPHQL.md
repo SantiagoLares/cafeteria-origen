@@ -70,7 +70,50 @@ Resultado:
 **Responsable:** integrante 4 (completar)
 
 ## Falla 27: consultas profundas
-**Responsable:** integrante 3 (completar)
+**Responsable:** integrante 3 — Santiago Lares.
+
+**Qué es.** GraphQL permite solicitar relaciones anidadas. Sin un límite de profundidad, una operación puede recorrer sucesivamente pedidos y mesas, aumentando el consumo de recursos del servidor.
+
+**Cómo se observó.** Durante la fase roja, la consulta de siete niveles no era rechazada. Fallaron cuatro de los siete tests de profundidad.
+
+Después de implementar la protección, se realizó una comprobación manual contra el servidor aislado en `http://127.0.0.1:4173/graphql`, utilizando el siguiente documento GraphQL:
+
+    query ProfundidadExcedida($id: ID!) {
+      pedido(id: $id) {
+        mesa {
+          pedidos(limite: 1) {
+            mesa {
+              pedidos(limite: 1) {
+                mesa {
+                  numero
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+Resultado observado:
+
+    {
+      "errors": [{
+        "message": "La consulta supera la profundidad máxima permitida de 6 niveles.",
+        "extensions": {
+          "code": "TOO_MANY_REQUESTS"
+        }
+      }]
+    }
+
+**Cómo se corrigió.** En `src/graphql/seguridad.ts` se agregó `reglaProfundidadMaxima`, con un límite de seis niveles. La regla analiza el AST de la operación antes de ejecutar los resolvers, contempla fragmentos y alias y conserva las validaciones de costo e introspección existentes.
+
+**Qué tests la cubren.** `tests/seguridad/profundidad.test.ts`: siete tests aprobados, correspondientes a los criterios CA-1 a CA-5.
+
+**Evidencia TDD.**
+- Rojo: `1ebd4fb`.
+- Verde: `b781092`.
+
+**Qué cambiaría en un proyecto real.** Complementaría el límite de profundidad con límites de complejidad, paginación, monitoreo y límites de frecuencia. Una consulta poco profunda también puede consumir muchos recursos.
 
 ## Falla 28: consultas costosas
 **Responsable:** integrante 2
@@ -95,7 +138,58 @@ curl -s -X POST http://localhost:8080/graphql \
 **Responsable:** integrante 4 (completar)
 
 ## Falla 30: autorización por campo ausente
-**Responsable:** integrante 3 (completar)
+**Responsable:** integrante 3 — Santiago Lares.
+
+**Qué es.** Autorizar únicamente los resolvers raíz no garantiza que todos los campos de una respuesta estén protegidos. El seguimiento público de un pedido permitía acceder indirectamente a otros pedidos de la misma mesa mediante `Mesa.pedidos`.
+
+**Cómo se observó.** En la fase roja de TDD fallaron cinco de los nueve tests de autorización por campo.
+
+En el servidor aislado local se creó un pedido asociado a la mesa 1 y se comprobó la consulta del campo protegido sin autenticación:
+
+    query PedidosMesa($id: ID!) {
+      pedido(id: $id) {
+        id
+        mesa {
+          numero
+          pedidos(limite: 1) {
+            id
+            estado
+          }
+        }
+      }
+    }
+
+Después de la corrección, el acceso anónimo se rechazó con `UNAUTHENTICATED`. Asimismo, se verificó que el seguimiento público del pedido continuara disponible.
+
+Resultado real del seguimiento público:
+
+    {
+      "data": {
+        "pedido": {
+          "id": "1",
+          "estado": "PENDIENTE",
+          "total": 5020,
+          "mesa": {
+            "numero": 1
+          }
+        }
+      }
+    }
+
+**Cómo se corrigió.** En `src/graphql/resolvers/pedido.ts` se agregó `exigirRol(ctx, 'barista', 'mozo', 'admin')` dentro del resolver `Mesa.pedidos`, antes de consultar el DataLoader.
+
+Los usuarios anónimos reciben `UNAUTHENTICATED`, los clientes reciben `FORBIDDEN` y el personal autorizado conserva el acceso. El seguimiento público de un pedido individual no fue eliminado.
+
+**Qué tests la cubren.** `tests/seguridad/autorizacion-campos.test.ts`: nueve tests aprobados, correspondientes a los criterios CA-1 a CA-5. Se verifica también que un acceso rechazado no consulte el DataLoader.
+
+Se adaptaron los contextos de las pruebas anteriores de costo y N+1 para utilizar un rol autorizado, sin modificar sus aserciones.
+
+**Evidencia TDD.**
+- Rojo: `edcb9cd`.
+- Adecuación de contextos: `3fad55e`.
+- Verde: `46209cb`.
+
+**Qué cambiaría en un proyecto real.** Centralizaría las políticas de autorización y revisaría cada relación que permita acceder a información sensible. Incorporaría controles por propietario del recurso cuando correspondiera, además de los permisos por rol.
 
 ## Falla 31: mensajes que filtran el esquema
 **Responsable:** integrante 1

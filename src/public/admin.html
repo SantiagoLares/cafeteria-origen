@@ -72,6 +72,7 @@
         <div class="kpi-grid" id="kpis"></div>
         <div class="card">
           <h3>Últimos pedidos</h3>
+          <p id="ultimos-feedback" class="form-feedback" role="status"></p>
           <div class="table-wrap"><table id="tabla-ultimos"></table></div>
         </div>
       </div>
@@ -80,7 +81,41 @@
       <div class="tab-panel" data-panel="pedidos">
         <div class="card">
           <h3>Pedidos de todas las mesas</h3>
+
+          <div class="grid-2">
+            <label class="field">
+              <span>Estado</span>
+              <select id="filtro-pedido-estado">
+                <option value="">Todos</option>
+                <option value="PENDIENTE">Pendiente</option>
+                <option value="EN_PREPARACION">En preparación</option>
+                <option value="LISTO">Listo</option>
+                <option value="ENTREGADO">Entregado</option>
+                <option value="CANCELADO">Cancelado</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>Mesa</span>
+              <input id="filtro-pedido-mesa" type="number" min="1"
+                max="2147483647" step="1" placeholder="Todas las mesas">
+            </label>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn btn-primary" id="btn-filtrar-pedidos">Filtrar</button>
+            <a href="/barra.html" class="btn btn-ghost">Ir a la barra</a>
+          </div>
+
+          <p id="pedidos-feedback" class="form-feedback" role="status"></p>
+
           <div class="table-wrap"><table id="tabla-pedidos"></table></div>
+
+          <div class="form-actions">
+            <button type="button" id="pedidos-anterior" class="btn btn-ghost" disabled>Anterior</button>
+            <span id="pedidos-pagina">Página 1</span>
+            <button type="button" id="pedidos-siguiente" class="btn btn-ghost" disabled>Siguiente</button>
+          </div>
         </div>
       </div>
 
@@ -207,6 +242,7 @@
   </div>
 </main>
 
+<script src="/js/graphql.js"></script>
 <script src="/js/admin.js"></script>
 </body>
 </html>

@@ -5,3 +5,8 @@ uploads/*
 !uploads/.gitkeep
 .DS_Store
 *.zip
+
+# Playwright
+/playwright-report/
+/test-results/
+/playwright/.cache/

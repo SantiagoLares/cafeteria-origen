@@ -351,3 +351,95 @@ export async function obtenerPedidosPorMesaIds(
   );
   return rows;
 }
+
+
+/** Transiciones permitidas por la funcionalidad 6. */
+const TRANSICIONES_PEDIDO: Record<
+  EstadoPedidoGql,
+  readonly EstadoPedidoGql[]
+> = {
+  PENDIENTE: ['EN_PREPARACION', 'CANCELADO'],
+  EN_PREPARACION: ['LISTO'],
+  LISTO: ['ENTREGADO'],
+  ENTREGADO: [],
+  CANCELADO: [],
+};
+
+/** Convierte estados históricos al formato canónico de GraphQL. */
+function normalizarEstadoPedido(
+  estado: string,
+): EstadoPedidoGql | null {
+  if (esValorPermitido(estado, ESTADOS_PERMITIDOS)) {
+    return estado;
+  }
+
+  const estadoLegacy = estado.toLowerCase();
+
+  return ESTADOS_PERMITIDOS.find(
+    (canonico) => ESTADOS_A_LEGACY[canonico] === estadoLegacy,
+  ) ?? null;
+}
+
+/** Valida una transición sin realizar operaciones de base de datos. */
+export function esTransicionValida(
+  origen: string,
+  destino: EstadoPedidoGql,
+): boolean {
+  const estadoActual = normalizarEstadoPedido(origen);
+
+  if (estadoActual === null) {
+    return false;
+  }
+
+  return TRANSICIONES_PEDIDO[estadoActual].includes(destino);
+}
+
+/**
+ * Cambia el estado de un pedido desde GraphQL.
+ * La actualización condicional evita transiciones concurrentes inválidas.
+ */
+export async function cambiarEstadoGraphql(
+  id: Id,
+  estado: EstadoPedidoGql,
+): Promise<Pedido> {
+  const idValido = validarIdEntero(id, 'id');
+
+  if (idValido > 2147483647) {
+    throw crearErrorHttp('El identificador del pedido no es válido.', 400);
+  }
+
+  if (!esValorPermitido(estado, ESTADOS_PERMITIDOS)) {
+    throw crearErrorHttp('Estado de pedido no permitido.', 400);
+  }
+
+  const pedido = await obtenerPorId(idValido);
+
+  if (!pedido) {
+    throw crearErrorHttp('El pedido no existe.', 404);
+  }
+
+  if (!esTransicionValida(pedido.estado, estado)) {
+    throw crearErrorHttp(
+      'La transición de estado solicitada no está permitida.',
+      400,
+    );
+  }
+
+  const { rows } = await db.query<Pedido>(
+    `UPDATE pedidos
+        SET estado = $1
+      WHERE id = $2
+        AND estado = $3
+      RETURNING *`,
+    [estado, idValido, pedido.estado],
+  );
+
+  if (!rows[0]) {
+    throw crearErrorHttp(
+      'El estado del pedido cambió. Actualizá los datos e intentá nuevamente.',
+      400,
+    );
+  }
+
+  return rows[0];
+}

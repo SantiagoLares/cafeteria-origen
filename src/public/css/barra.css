@@ -1,0 +1,124 @@
+.barra-main {
+  padding: 2.5rem 0 4rem;
+  min-height: 85vh;
+}
+
+.barra-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.barra-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+}
+
+.barra-columnas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 1.5rem;
+}
+
+.barra-columna {
+  background: var(--crema-2);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 1.2rem;
+}
+
+.barra-columna-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .6rem;
+  margin-bottom: 1rem;
+  padding-bottom: .7rem;
+  border-bottom: 3px solid var(--terracota);
+}
+
+.barra-columna-header h2 {
+  font-size: 1.5rem;
+  margin: 0;
+}
+
+.en-preparacion .barra-columna-header {
+  border-color: var(--verde);
+}
+
+.barra-contador {
+  background: var(--terracota);
+  color: white;
+  padding: .15rem .65rem;
+  border-radius: 999px;
+  font-weight: 700;
+}
+
+.en-preparacion .barra-contador {
+  background: var(--verde);
+}
+
+.barra-pedido {
+  background: var(--papel);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-sm);
+  padding: 1.2rem;
+  margin-bottom: .8rem;
+  box-shadow: var(--sombra-sm);
+}
+
+.barra-pedido h3 {
+  font-size: 1.3rem;
+}
+
+.barra-destino {
+  color: var(--tinta-suave);
+  font-weight: 600;
+  margin-bottom: .8rem;
+}
+
+.barra-items {
+  padding-left: 1.2rem;
+  margin: .8rem 0 1.2rem;
+}
+
+.barra-items li {
+  margin-bottom: .35rem;
+}
+
+.barra-pedido-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.barra-paginacion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1.6rem;
+}
+
+.barra-main button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.barra-main [hidden] {
+  display: none !important;
+}
+
+@media (max-width: 720px) {
+  .barra-columnas {
+    grid-template-columns: 1fr;
+  }
+
+  .barra-toolbar {
+    align-items: flex-start;
+  }
+}

@@ -325,16 +325,15 @@ export type DirectiveResolverFn<TResult = Record<PropertyKey, never>, TParent = 
 
 /** Mapping between all available schema types and the resolvers types */
 export type ResolversTypes = ResolversObject<{
+  Boolean: ResolverTypeWrapper<Scalars['Boolean']['output']>;
   EstadoPedido: EstadoPedido;
   FiltroProductos: FiltroProductos;
-  String: ResolverTypeWrapper<Scalars['String']['output']>;
+  ID: ResolverTypeWrapper<Scalars['ID']['output']>;
   Int: ResolverTypeWrapper<Scalars['Int']['output']>;
   ItemPedido: ResolverTypeWrapper<PedidoItemFila>;
   ItemPedidoInput: ItemPedidoInput;
-  ID: ResolverTypeWrapper<Scalars['ID']['output']>;
   Mesa: ResolverTypeWrapper<MesaFila>;
   Mutation: ResolverTypeWrapper<Record<PropertyKey, never>>;
-  Boolean: ResolverTypeWrapper<Scalars['Boolean']['output']>;
   NuevoPedidoInput: NuevoPedidoInput;
   Pedido: ResolverTypeWrapper<PedidoFila>;
   Producto: ResolverTypeWrapper<ProductoConPrecio>;
@@ -343,6 +342,7 @@ export type ResolversTypes = ResolversObject<{
   ReporteOrigen: ResolverTypeWrapper<ReporteOrigen>;
   Resena: ResolverTypeWrapper<Resena>;
   Rol: Rol;
+  String: ResolverTypeWrapper<Scalars['String']['output']>;
   TipoProducto: TipoProducto;
   Usuario: ResolverTypeWrapper<Usuario>;
   Variedad: ResolverTypeWrapper<Variedad>;
@@ -350,15 +350,14 @@ export type ResolversTypes = ResolversObject<{
 
 /** Mapping between all available schema types and the resolvers parents */
 export type ResolversParentTypes = ResolversObject<{
+  Boolean: Scalars['Boolean']['output'];
   FiltroProductos: FiltroProductos;
-  String: Scalars['String']['output'];
+  ID: Scalars['ID']['output'];
   Int: Scalars['Int']['output'];
   ItemPedido: PedidoItemFila;
   ItemPedidoInput: ItemPedidoInput;
-  ID: Scalars['ID']['output'];
   Mesa: MesaFila;
   Mutation: Record<PropertyKey, never>;
-  Boolean: Scalars['Boolean']['output'];
   NuevoPedidoInput: NuevoPedidoInput;
   Pedido: PedidoFila;
   Producto: ProductoConPrecio;
@@ -366,6 +365,7 @@ export type ResolversParentTypes = ResolversObject<{
   Query: Record<PropertyKey, never>;
   ReporteOrigen: ReporteOrigen;
   Resena: Resena;
+  String: Scalars['String']['output'];
   Usuario: Usuario;
   Variedad: Variedad;
 }>;

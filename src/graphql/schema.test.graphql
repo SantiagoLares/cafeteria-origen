@@ -1,0 +1,6 @@
+﻿# Mutaciones exclusivas del entorno E2E aislado.
+
+extend type Mutation {
+  resetear: Boolean!
+  sembrar: Boolean!
+}
