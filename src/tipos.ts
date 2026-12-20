@@ -20,6 +20,19 @@ export type TipoProducto = 'espresso' | 'filtrado' | 'pasteleria';
 
 export type Variedad = 'Brasil' | 'Colombia' | 'Etiopía';
 
+export type EstadoPedidoGql =
+  | 'PENDIENTE'
+  | 'EN_PREPARACION'
+  | 'LISTO'
+  | 'ENTREGADO'
+  | 'CANCELADO';
+
+/** Fila de la tabla `mesas`. */
+export interface Mesa {
+  id: number;
+  numero: number;
+}
+
 /** Datos de un producto, sin las columnas que genera la base. */
 export interface DatosProducto {
   nombre: string;
@@ -65,6 +78,7 @@ export interface Sesion {
 /** Fila de la tabla `pedidos`. */
 export interface Pedido {
   id: number;
+  mesa_id: number | null;
   mesa: string | null;
   cliente: string | null;
   estado: string;
@@ -72,13 +86,17 @@ export interface Pedido {
   creado_en: Date;
 }
 
-/** Fila de `pedido_items` con el nombre del producto. */
-export interface PedidoItem {
+/** Fila cruda de la tabla `pedido_items` (usada por DataLoaders y resolvers GraphQL). */
+export interface PedidoItemFila {
   id: number;
   pedido_id: number;
   producto_id: number;
   cantidad: number;
   precio_unitario: Numerico;
+}
+
+/** Fila de `pedido_items` con el nombre del producto. */
+export interface PedidoItem extends PedidoItemFila {
   producto_nombre: string;
 }
 

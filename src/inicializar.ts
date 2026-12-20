@@ -98,4 +98,14 @@ export async function inicializarBase(): Promise<void> {
       ]
     );
   }
+
+  // --- Mesas ----------------------------------------------------------------
+  for (let numero = 1; numero <= 10; numero += 1) {
+    await db.query(
+      `INSERT INTO mesas (numero)
+       VALUES ($1)
+       ON CONFLICT (numero) DO NOTHING`,
+      [numero]
+    );
+  }
 }

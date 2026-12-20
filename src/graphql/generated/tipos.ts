@@ -1,9 +1,8 @@
 import { GraphQLResolveInfo } from 'graphql';
-import { ProductoConPrecio } from '../../tipos';
+import { ProductoConPrecio, Pedido as PedidoFila, PedidoItemFila, Mesa as MesaFila } from '../../tipos';
 import { Contexto } from '../contexto';
 export type Maybe<T> = T | null;
 export type InputMaybe<T> = Maybe<T>;
-export type Omit<T, K extends keyof T> = Pick<T, Exclude<keyof T, K>>;
 export type RequireFields<T, K extends keyof T> = Omit<T, K> & { [P in K]-?: NonNullable<T[P]> };
 /** All built-in and custom scalars, mapped to their actual values */
 export type Scalars = {
@@ -320,24 +319,24 @@ export type DirectiveResolverFn<TResult = Record<PropertyKey, never>, TParent = 
 
 /** Mapping between all available schema types and the resolvers types */
 export type ResolversTypes = ResolversObject<{
-  Boolean: ResolverTypeWrapper<Scalars['Boolean']['output']>;
   EstadoPedido: EstadoPedido;
   FiltroProductos: FiltroProductos;
-  ID: ResolverTypeWrapper<Scalars['ID']['output']>;
+  String: ResolverTypeWrapper<Scalars['String']['output']>;
   Int: ResolverTypeWrapper<Scalars['Int']['output']>;
-  ItemPedido: ResolverTypeWrapper<Omit<ItemPedido, 'producto'> & { producto: ResolversTypes['Producto'] }>;
+  ItemPedido: ResolverTypeWrapper<PedidoItemFila>;
   ItemPedidoInput: ItemPedidoInput;
-  Mesa: ResolverTypeWrapper<Omit<Mesa, 'pedidos'> & { pedidos: Array<ResolversTypes['Pedido']> }>;
+  ID: ResolverTypeWrapper<Scalars['ID']['output']>;
+  Mesa: ResolverTypeWrapper<MesaFila>;
   Mutation: ResolverTypeWrapper<Record<PropertyKey, never>>;
+  Boolean: ResolverTypeWrapper<Scalars['Boolean']['output']>;
   NuevoPedidoInput: NuevoPedidoInput;
-  Pedido: ResolverTypeWrapper<Omit<Pedido, 'items' | 'mesa'> & { items: Array<ResolversTypes['ItemPedido']>, mesa?: Maybe<ResolversTypes['Mesa']> }>;
+  Pedido: ResolverTypeWrapper<PedidoFila>;
   Producto: ResolverTypeWrapper<ProductoConPrecio>;
   ProductoInput: ProductoInput;
   Query: ResolverTypeWrapper<Record<PropertyKey, never>>;
   ReporteOrigen: ResolverTypeWrapper<ReporteOrigen>;
   Resena: ResolverTypeWrapper<Resena>;
   Rol: Rol;
-  String: ResolverTypeWrapper<Scalars['String']['output']>;
   TipoProducto: TipoProducto;
   Usuario: ResolverTypeWrapper<Usuario>;
   Variedad: ResolverTypeWrapper<Variedad>;
@@ -345,22 +344,22 @@ export type ResolversTypes = ResolversObject<{
 
 /** Mapping between all available schema types and the resolvers parents */
 export type ResolversParentTypes = ResolversObject<{
-  Boolean: Scalars['Boolean']['output'];
   FiltroProductos: FiltroProductos;
-  ID: Scalars['ID']['output'];
+  String: Scalars['String']['output'];
   Int: Scalars['Int']['output'];
-  ItemPedido: Omit<ItemPedido, 'producto'> & { producto: ResolversParentTypes['Producto'] };
+  ItemPedido: PedidoItemFila;
   ItemPedidoInput: ItemPedidoInput;
-  Mesa: Omit<Mesa, 'pedidos'> & { pedidos: Array<ResolversParentTypes['Pedido']> };
+  ID: Scalars['ID']['output'];
+  Mesa: MesaFila;
   Mutation: Record<PropertyKey, never>;
+  Boolean: Scalars['Boolean']['output'];
   NuevoPedidoInput: NuevoPedidoInput;
-  Pedido: Omit<Pedido, 'items' | 'mesa'> & { items: Array<ResolversParentTypes['ItemPedido']>, mesa?: Maybe<ResolversParentTypes['Mesa']> };
+  Pedido: PedidoFila;
   Producto: ProductoConPrecio;
   ProductoInput: ProductoInput;
   Query: Record<PropertyKey, never>;
   ReporteOrigen: ReporteOrigen;
   Resena: Resena;
-  String: Scalars['String']['output'];
   Usuario: Usuario;
   Variedad: Variedad;
 }>;
