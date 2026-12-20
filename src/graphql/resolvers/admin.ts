@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { HOSTS_PERMITIDOS, probarConexion } from '../../services/conexion.service';
 import * as reportes from '../../services/reportes.service';
 import * as usuarios from '../../services/usuarios.service';
 import type { Rol as RolBase } from '../../tipos';
@@ -9,6 +10,7 @@ import type { Resolvers, Rol } from '../generated/tipos';
 import { validar, validarPaginacion } from '../validacion';
 import { TIPO_A_GQL } from './producto';
 
+const HostSchema = z.enum(HOSTS_PERMITIDOS, 'Host no permitido.');
 const OrigenSchema = z.enum(VARIEDADES_PERMITIDAS, 'Origen no permitido.');
 const TipoSchema = z.enum(TIPOS_PERMITIDOS);
 const FechaSchema = z.iso.date('Fecha inválida. Usá AAAA-MM-DD.')
@@ -81,6 +83,10 @@ export const resolversAdmin: Resolvers = {
     },
   },
   Mutation: {
+    probarConexion: (_raiz, { host }, ctx) => {
+      exigirRol(ctx, 'admin');
+      return probarConexion(validar(HostSchema, host));
+    },
     cambiarRol: async (_raiz, args, ctx) => {
       const admin = exigirRol(ctx, 'admin');
       const { usuarioId, rol } = validar(CambioRolSchema, args);
