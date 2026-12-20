@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Barra — Cafetería Origen</title>
+
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/barra.css">
+</head>
+
+<body class="admin-body">
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+
+      <a class="brand" href="/">
+        <span class="brand-mark">O</span>
+
+        <span class="brand-text">
+          <strong>Origen</strong>
+          <small>Barra de preparación</small>
+        </span>
+      </a>
+
+      <a class="btn btn-ghost" href="/admin.html">
+        Panel
+      </a>
+
+    </div>
+  </header>
+
+  <main class="barra-main">
+    <div class="wrap">
+
+      <section class="card login-card" id="vista-login">
+
+        <h1>Acceso a barra</h1>
+
+        <p class="muted">
+          Ingresá con tu cuenta del personal.
+        </p>
+
+        <form id="form-login">
+
+          <label class="field">
+            <span>Usuario</span>
+
+            <input
+              type="text"
+              id="login-usuario"
+              autocomplete="username"
+              required
+            >
+          </label>
+
+          <label class="field">
+            <span>Contraseña</span>
+
+            <input
+              type="password"
+              id="login-password"
+              autocomplete="current-password"
+              required
+            >
+          </label>
+
+          <button
+            type="submit"
+            id="btn-login"
+            class="btn btn-primary btn-block"
+          >
+            Entrar
+          </button>
+
+          <p
+            id="login-feedback"
+            class="form-feedback"
+            role="status"
+          ></p>
+
+        </form>
+
+      </section>
+
+      <section id="vista-barra" hidden>
+
+        <div class="barra-toolbar">
+
+          <div>
+            <h1>Cola de preparación</h1>
+            <p id="barra-usuario" class="muted"></p>
+          </div>
+
+          <div class="barra-acciones">
+
+            <button
+              id="btn-actualizar"
+              class="btn btn-ghost"
+            >
+              Actualizar
+            </button>
+
+            <button
+              id="btn-logout"
+              class="btn btn-ghost"
+            >
+              Cerrar sesión
+            </button>
+
+          </div>
+
+        </div>
+
+        <p id="barra-actualizacion" class="muted small">
+          Actualización automática cada 10 segundos.
+        </p>
+
+        <p
+          id="barra-feedback"
+          class="form-feedback"
+          role="status"
+        ></p>
+
+        <div class="barra-columnas">
+
+          <section class="barra-columna">
+
+            <div class="barra-columna-header">
+              <h2>Pendientes</h2>
+              <span
+                id="cantidad-pendientes"
+                class="barra-contador"
+              >0</span>
+            </div>
+
+            <div id="cola-pendientes"></div>
+
+          </section>
+
+          <section class="barra-columna en-preparacion">
+
+            <div class="barra-columna-header">
+              <h2>En preparación</h2>
+              <span
+                id="cantidad-preparacion"
+                class="barra-contador"
+              >0</span>
+            </div>
+
+            <div id="cola-preparacion"></div>
+
+          </section>
+
+        </div>
+
+        <div class="barra-paginacion">
+
+          <button
+            id="btn-anterior"
+            class="btn btn-ghost"
+            disabled
+          >
+            Anterior
+          </button>
+
+          <span id="barra-pagina">Página 1</span>
+
+          <button
+            id="btn-siguiente"
+            class="btn btn-ghost"
+            disabled
+          >
+            Siguiente
+          </button>
+
+        </div>
+
+      </section>
+
+    </div>
+  </main>
+
+  <script src="/js/graphql.js"></script>
+  <script src="/js/barra.js"></script>
+
+</body>
+</html>
