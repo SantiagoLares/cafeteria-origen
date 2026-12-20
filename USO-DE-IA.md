@@ -46,3 +46,57 @@ Mínimo 5 entradas en el grupo, y al menos 2 sobre las fallas 25 a 32. Se comple
 - **Qué estaba mal o era inseguro:** el agente no tenía red para instalar dependencias, así que no corrió los tests ni el typecheck. Podía haber errores de tipos o de integración sin detectar.
 - **Cómo se detectó:** el integrante ejecutó `npm test`, `npm run typecheck` y `npm run check:security` en cada paso.
 - **Cómo se corrigió:** no hizo falta: todo pasó sin cambios. Queda anotado para que la verificación no quede librada al agente.
+
+
+---
+
+## Entradas del integrante 3 — Santiago Lares
+
+### Entrada 5: formato de escenarios OpenSpec
+
+- **Integrante:** 3.
+- **Qué se le pidió al agente:** generar las especificaciones de barra y de las fallas 27 y 30.
+- **Qué devolvió:** especificaciones con escenarios y criterios de aceptación redactados en castellano.
+- **Qué estaba mal:** OpenSpec no reconocía los pasos de los escenarios porque no utilizaban las palabras clave requeridas.
+- **Cómo se detectó:** al ejecutar `openspec validate --strict`.
+- **Cómo se corrigió:** se utilizaron las palabras clave GIVEN, WHEN y THEN. Las especificaciones pasaron la validación.
+- **Commit:** `3ce9cac`.
+
+### Entrada 6: regresiones de permisos al corregir la falla 30
+
+- **Integrante:** 3.
+- **Qué se le pidió al agente:** implementar autorización por campo sin romper las funcionalidades anteriores.
+- **Qué devolvió:** la autorización del resolver Mesa.pedidos mediante exigirRol.
+- **Qué requería revisión:** algunos tests anteriores de costo y DataLoader utilizaban contextos anónimos para consultar un campo que el nuevo contrato consideraba protegido.
+- **Cómo se detectó:** al revisar las pruebas de integración y seguridad.
+- **Cómo se corrigió:** se adaptaron los contextos a un usuario barista autorizado, manteniendo las aserciones originales. Las pruebas de seguridad específicas siguieron comprobando el rechazo de clientes y anónimos.
+- **Commits:** `3fad55e` y `46209cb`.
+
+### Entrada 7: tiempo máximo insuficiente en la prueba de reset y seed
+
+- **Integrante:** 3.
+- **Qué se le pidió al agente:** implementar el entorno aislado para E2E con pruebas repetibles.
+- **Qué devolvió:** tests de resetear y sembrar utilizando PostgreSQL en memoria y la configuración de tiempo predeterminada.
+- **Qué estaba mal:** el CA-11 podía superar los cinco segundos al ejecutarse junto con otras pruebas, debido a la carga de los datos y al hashing bcrypt.
+- **Cómo se detectó:** Vitest informó un TestTimeoutError después de 5027 ms.
+- **Cómo se corrigió:** se amplió exclusivamente el timeout del CA-11 a 15000 ms sin cambiar las comprobaciones.
+- **Commit:** `27d41cd`.
+
+### Entrada 8: falso positivo del checklist de seguridad
+
+- **Integrante:** 3.
+- **Qué se le pidió al agente:** preparar un servidor HTTP aislado para ejecutar Playwright.
+- **Qué devolvió:** una inicialización de PGlite mediante instancia.exec(esquema).
+- **Qué requería revisión:** el checklist CMD-01 interpretaba cualquier llamada a exec como ejecución de comandos del sistema operativo.
+- **Cómo se detectó:** npm run check:security informó un control crítico faltante y señaló src/db.ts.
+- **Cómo se corrigió:** se acotó la excepción a la instrucción conocida de inicialización SQL en PGlite, manteniendo la inspección del resto del archivo.
+- **Resultado:** 37 de 37 controles críticos aprobados.
+- **Commit:** `b3121fe`.
+
+### Herramienta utilizada y revisión humana
+
+Se utilizó ChatGPT como asistente de programación, debido a que la extensión Codex de VS Code informó que se había alcanzado el límite de uso.
+
+El integrante ejecutó los comandos, verificó los resultados de las pruebas, revisó los cambios y realizó los commits desde su instalación local.
+
+El PR de las especificaciones fue integrado por el propio integrante, sin revisión de otro compañero en ese momento. No se atribuye una aprobación externa inexistente.

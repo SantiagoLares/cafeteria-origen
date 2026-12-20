@@ -301,3 +301,95 @@ Seguir un pedido por id:
 - `USO-DE-IA.md`: bitácora del uso de agentes
 - `docs/sesiones/`: sesiones exportadas del agente
 - Video: <PEGAR EL LINK>
+
+
+### Cola de pedidos y pantalla de barra — Integrante 3
+
+Acceso a la pantalla de barra: `/barra.html`.
+
+Los roles ADMIN, BARISTA y MOZO pueden consultar la cola. Solo ADMIN y BARISTA pueden modificar los estados.
+
+Transiciones permitidas:
+
+- PENDIENTE → EN_PREPARACION.
+- EN_PREPARACION → LISTO.
+- LISTO → ENTREGADO.
+- PENDIENTE → CANCELADO.
+
+Ejemplo de consulta:
+
+```graphql
+query ColaBarra($offset: Int!) {
+  pendientes: pedidos(
+    estado: PENDIENTE,
+    limite: 10,
+    offset: $offset
+  ) {
+    id
+    estado
+    mesa { numero }
+    items { cantidad producto { nombre } }
+  }
+
+  preparando: pedidos(
+    estado: EN_PREPARACION,
+    limite: 10,
+    offset: $offset
+  ) {
+    id
+    estado
+    mesa { numero }
+    items { cantidad producto { nombre } }
+  }
+}
+```
+
+Ejemplo de cambio de estado:
+
+```graphql
+mutation CambiarEstado($id: ID!, $estado: EstadoPedido!) {
+  cambiarEstadoPedido(id: $id, estado: $estado) {
+    id
+    estado
+  }
+}
+```
+
+### Pruebas E2E
+
+Instalar las dependencias y Chromium:
+
+```bash
+npm ci
+npx playwright install chromium
+```
+
+Ejecutar:
+
+```bash
+npm run test:e2e
+```
+
+Playwright inicia automáticamente un servidor aislado en http://127.0.0.1:4173, con PostgreSQL en memoria mediante PGlite.
+
+No requiere Docker ni utiliza la base de datos habitual de la aplicación.
+
+Antes de cada recorrido se ejecutan las mutaciones resetear y sembrar. Estas operaciones están disponibles exclusivamente en modo test con una base aislada verificada.
+
+Para iniciar manualmente este servidor:
+
+```bash
+npm run start:e2e
+```
+
+Resultado de las verificaciones del integrante 3:
+
+| Verificación | Resultado |
+|---|---|
+| TypeScript | Sin errores |
+| GraphQL Code Generator | Correcto |
+| Tests funcionales | 102/102 |
+| Tests de seguridad | 31/31 |
+| Checklist crítico | 37/37 |
+| E2E CA-13: cliente | Aprobado |
+| E2E CA-14: barista | Pendiente de la integración del login GraphQL |
