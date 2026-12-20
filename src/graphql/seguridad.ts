@@ -55,7 +55,7 @@ function codigoDeErrorOriginal(original: unknown): string | undefined {
 /**
  * Último filtro de todo error antes de salir al cliente (fallas 21 y 22 del TP4).
  * Un error esperado conserva su mensaje y su código; uno inesperado se reemplaza
- * por un mensaje genérico, sin stack ni detalle de SQL. El detalle queda en el log.
+ * por un mensaje genérico. El error original puede contener credenciales.
  * Con `ocultarSugerencias` (producción) también se quitan las sugerencias del
  * esquema de los mensajes (falla 31).
  */
@@ -77,7 +77,7 @@ export function formatearError(
     };
   }
 
-  console.error('[graphql] error interno:', original);
+  console.error('[graphql] error interno del servidor.');
   return {
     message: 'Error interno del servidor.',
     path: formateado.path,

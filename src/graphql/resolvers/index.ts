@@ -3,6 +3,7 @@ import { resolversAdmin } from './admin';
 import { resolversCola } from './cola';
 import { resolversPedido } from './pedido';
 import { resolversProducto } from './producto';
+import { resolversProductoAdmin } from './productoAdmin';
 import { resolversResena } from './resena';
 import { resolversSesion } from './sesion';
 
@@ -21,6 +22,7 @@ function combinar(...partes: Resolvers[]): Resolvers {
 
 export const resolvers: Resolvers = combinar(
   resolversProducto,
+  resolversProductoAdmin,
   resolversPedido,
   resolversCola,
   resolversSesion,

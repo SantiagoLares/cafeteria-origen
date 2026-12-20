@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import * as usuarios from '../../services/usuarios.service';
-import type { Rol as RolBase } from '../../tipos';
+import type { Rol as RolBase, UsuarioSesion } from '../../tipos';
+import { exigirRol } from '../autorizacion';
+import type { Contexto } from '../contexto';
 import { errorApi } from '../errores';
 import type { Resolvers, Rol } from '../generated/tipos';
 import { limiteLogin } from '../seguridad';
@@ -15,6 +17,10 @@ const ROLES: Record<RolBase, Rol> = {
   mozo: 'MOZO',
   cliente: 'CLIENTE',
 };
+
+// Solo el resultado exacto de login usa la identidad recién autenticada.
+// Los demás campos siguen autorizándose con la sesión de la petición.
+const loginPorContexto = new WeakMap<Contexto, UsuarioSesion>();
 
 const LoginSchema = z.object({
   usuario: z.string().min(1, 'Falta usuario o contraseña.'),
@@ -54,6 +60,7 @@ export const resolversSesion: Resolvers = {
         nombre: encontrado.nombre,
       };
       ctx.sesion.iniciar(deSesion);
+      loginPorContexto.set(ctx, deSesion);
       return deSesion;
     },
 
@@ -64,6 +71,11 @@ export const resolversSesion: Resolvers = {
   },
 
   Usuario: {
+    nombre: (u, _args, ctx) => {
+      const identidad = loginPorContexto.get(ctx);
+      exigirRol(identidad === u ? { ...ctx, usuario: identidad } : ctx, 'admin');
+      return u.nombre;
+    },
     id: (u) => String(u.id),
     usuario: (u) => u.username,
     rol: (u) => ROLES[u.rol],
