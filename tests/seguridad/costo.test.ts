@@ -492,7 +492,7 @@ describe('Falla 28: límite de costo y paginación opcional en consultas', () =>
         servidor,
         MESA_PEDIDOS_SIN_PAGINACION,
         { id: idsCreados[0] },
-        contextoDe(),
+        contextoDe('barista'),
       );
       expect(sinPaginacion.errors).toBeUndefined();
       const todos = sinPaginacion.data?.pedido?.mesa?.pedidos ?? [];
@@ -502,7 +502,7 @@ describe('Falla 28: límite de costo y paginación opcional en consultas', () =>
         servidor,
         MESA_PEDIDOS_PAGINADOS,
         { id: idsCreados[0], estado: 'PENDIENTE', limite: 2, offset: 2 },
-        contextoDe(),
+        contextoDe('barista'),
       );
       expect(segundaPagina.errors).toBeUndefined();
       const pagina = segundaPagina.data?.pedido?.mesa?.pedidos ?? [];
@@ -514,7 +514,7 @@ describe('Falla 28: límite de costo y paginación opcional en consultas', () =>
         servidor,
         MESA_PEDIDOS_PAGINADOS,
         { id: idsCreados[0], estado: 'LISTO', limite: 2, offset: 0 },
-        contextoDe(),
+        contextoDe('barista'),
       );
       expect(otroEstado.errors).toBeUndefined();
       expect(otroEstado.data?.pedido?.mesa?.pedidos).toEqual([]);
@@ -533,7 +533,7 @@ describe('Falla 28: límite de costo y paginación opcional en consultas', () =>
           servidor,
           MESA_PEDIDOS_PAGINADOS,
           { id: pedidoBaseId, ...paginacion },
-          contextoDe(),
+          contextoDe('barista'),
         );
 
         expect(r.errors?.[0].extensions?.code).toBe('BAD_USER_INPUT');

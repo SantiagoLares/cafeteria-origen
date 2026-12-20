@@ -251,7 +251,7 @@ describe('DataLoaders y prevención de N+1', () => {
       servidor,
       PEDIDOS_MESA_POR_ESTADO,
       { id: pedidoPendienteId, estado: 'PENDIENTE' },
-      contextoDe(),
+      contextoDe('barista'),
     );
     expect(filtrados.errors).toBeUndefined();
     expect(filtrados.data?.pedido?.mesa?.pedidos).toEqual([
@@ -280,7 +280,7 @@ describe('DataLoaders y prevención de N+1', () => {
       servidor,
       ARBOL_MESA,
       { id: idsCreados[0] },
-      contextoDe(),
+      contextoDe('barista'),
     );
 
     const cantidadQueries = queryMock.mock.calls.length;
