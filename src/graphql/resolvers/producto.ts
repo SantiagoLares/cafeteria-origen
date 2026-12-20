@@ -12,7 +12,7 @@ const TIPO_A_DB: Record<TipoGql, TipoDb> = {
   PASTELERIA: 'pasteleria',
 };
 
-const TIPO_A_GQL: Record<TipoDb, TipoGql> = {
+export const TIPO_A_GQL: Record<TipoDb, TipoGql> = {
   espresso: 'EXPRESO',
   filtrado: 'FILTRADO',
   pasteleria: 'PASTELERIA',

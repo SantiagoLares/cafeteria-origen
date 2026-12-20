@@ -1,11 +1,22 @@
 import { z } from 'zod';
+import * as reportes from '../../services/reportes.service';
 import * as usuarios from '../../services/usuarios.service';
 import type { Rol as RolBase } from '../../tipos';
-import { parsearIdEntero } from '../../validacion';
+import { parsearIdEntero, TIPOS_PERMITIDOS, VARIEDADES_PERMITIDAS } from '../../validacion';
 import { exigirRol, exigirSesion } from '../autorizacion';
 import { errorApi } from '../errores';
 import type { Resolvers, Rol } from '../generated/tipos';
 import { validar, validarPaginacion } from '../validacion';
+import { TIPO_A_GQL } from './producto';
+
+const OrigenSchema = z.enum(VARIEDADES_PERMITIDAS, 'Origen no permitido.');
+const TipoSchema = z.enum(TIPOS_PERMITIDOS);
+const FechaSchema = z.iso.date('Fecha inválida. Usá AAAA-MM-DD.')
+  .refine(fecha => !fecha.startsWith('0000-'), 'Año inválido.')
+  .nullish();
+const RangoSchema = z.object({ desde: FechaSchema, hasta: FechaSchema })
+  .refine(({ desde, hasta }) => !desde || !hasta || desde <= hasta,
+    'La fecha inicial no puede ser posterior a la final.');
 
 const rolesBase: Record<Rol, RolBase> = {
   ADMIN: 'admin',
@@ -27,6 +38,43 @@ const ContrasenaSchema = z.string()
 
 export const resolversAdmin: Resolvers = {
   Query: {
+    facturacion: async (_raiz, _args, ctx) => {
+      exigirRol(ctx, 'admin');
+      const { facturado, pedidos } = await reportes.facturacion();
+      return { facturado: Number(facturado), pedidos: Number(pedidos) };
+    },
+    cantidadVendidaPorTipo: async (_raiz, _args, ctx) => {
+      exigirRol(ctx, 'admin');
+      const cantidades = await reportes.cantidadVendidaPorTipo();
+      return Object.entries(cantidades).map(([tipo, unidades]) => ({
+        tipo: TIPO_A_GQL[TipoSchema.parse(tipo)], unidades,
+      }));
+    },
+    productoMasVendido: async (_raiz, _args, ctx) => {
+      exigirRol(ctx, 'admin');
+      const producto = await reportes.masVendido();
+      if (!producto) return null;
+      const { id, nombre, tipo, unidades } = producto;
+      return { id: String(id), nombre, tipo: TIPO_A_GQL[tipo], unidades: Number(unidades) };
+    },
+    ticketPromedio: async (_raiz, _args, ctx) => {
+      exigirRol(ctx, 'admin');
+      const { promedio } = await reportes.ticketPromedio(2);
+      return { promedio: Number(promedio) };
+    },
+    ventasPorVariedad: async (_raiz, args, ctx) => {
+      exigirRol(ctx, 'admin');
+      const origen = validar(OrigenSchema, args.origen);
+      const ventas = await reportes.ventasPorVariedad(origen, validarPaginacion(args));
+      return ventas.map(({ nombre, unidades, total }) => ({
+        origen, nombre, unidades: Number(unidades), total: Number(total),
+      }));
+    },
+    reportePorOrigen: (_raiz, args, ctx) => {
+      exigirRol(ctx, 'admin');
+      const { desde, hasta } = validar(RangoSchema, args);
+      return reportes.reportePorOrigen(desde, hasta);
+    },
     usuarios: (_raiz, args, ctx) => {
       exigirRol(ctx, 'admin');
       return usuarios.listar(validarPaginacion(args));

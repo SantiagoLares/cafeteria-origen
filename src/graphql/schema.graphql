@@ -57,6 +57,34 @@ type Usuario {
   nombre: String # ADMIN
 }
 
+type Facturacion {
+  facturado: Int!
+  pedidos: Int!
+}
+
+type CantidadVendidaPorTipo {
+  tipo: TipoProducto!
+  unidades: Int!
+}
+
+type ProductoMasVendido {
+  id: ID!
+  nombre: String!
+  tipo: TipoProducto!
+  unidades: Int!
+}
+
+type TicketPromedio {
+  promedio: Float!
+}
+
+type VentaPorVariedad {
+  origen: String!
+  nombre: String!
+  unidades: Int!
+  total: Int!
+}
+
 type ReporteOrigen {
   origen: String!
   unidades: Int!
@@ -102,7 +130,11 @@ type Query {
   reportePorOrigen(desde: String, hasta: String): [ReporteOrigen!]! # ADMIN
   usuarios(limite: Int, offset: Int): [Usuario!]! # ADMIN
   yo: Usuario
-  # --- Integrante 5: agregá acá las consultas de reportes que use el panel ---
+  facturacion: Facturacion! # ADMIN
+  cantidadVendidaPorTipo: [CantidadVendidaPorTipo!]! # ADMIN
+  productoMasVendido: ProductoMasVendido # ADMIN
+  ticketPromedio: TicketPromedio! # ADMIN
+  ventasPorVariedad(origen: String!, limite: Int, offset: Int): [VentaPorVariedad!]! # ADMIN
 }
 
 type Mutation {
