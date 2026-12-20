@@ -211,6 +211,12 @@ export type QueryReportePorOrigenArgs = {
   hasta?: InputMaybe<Scalars['String']['input']>;
 };
 
+
+export type QueryUsuariosArgs = {
+  limite?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
+};
+
 export type ReporteOrigen = {
   __typename?: 'ReporteOrigen';
   facturado: Scalars['Int']['output'];
@@ -241,6 +247,7 @@ export type TipoProducto =
 export type Usuario = {
   __typename?: 'Usuario';
   id: Scalars['ID']['output'];
+  nombre?: Maybe<Scalars['String']['output']>;
   rol: Rol;
   usuario: Scalars['String']['output'];
 };
@@ -424,7 +431,7 @@ export type QueryResolvers<ContextType = Contexto, ParentType extends ResolversP
   productos?: Resolver<Array<ResolversTypes['Producto']>, ParentType, ContextType, Partial<QueryProductosArgs>>;
   reportePorOrigen?: Resolver<Array<ResolversTypes['ReporteOrigen']>, ParentType, ContextType, Partial<QueryReportePorOrigenArgs>>;
   resenas?: Resolver<Array<ResolversTypes['Resena']>, ParentType, ContextType>;
-  usuarios?: Resolver<Array<ResolversTypes['Usuario']>, ParentType, ContextType>;
+  usuarios?: Resolver<Array<ResolversTypes['Usuario']>, ParentType, ContextType, Partial<QueryUsuariosArgs>>;
   yo?: Resolver<Maybe<ResolversTypes['Usuario']>, ParentType, ContextType>;
 }>;
 
@@ -444,6 +451,7 @@ export type ResenaResolvers<ContextType = Contexto, ParentType extends Resolvers
 
 export type UsuarioResolvers<ContextType = Contexto, ParentType extends ResolversParentTypes['Usuario'] = ResolversParentTypes['Usuario']> = ResolversObject<{
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
+  nombre?: Resolver<Maybe<ResolversTypes['String']>, ParentType, ContextType>;
   rol?: Resolver<ResolversTypes['Rol'], ParentType, ContextType>;
   usuario?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
 }>;

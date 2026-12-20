@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import * as db from '../db';
-import type { Usuario } from '../tipos';
+import type { Usuario, UsuarioSesion } from '../tipos';
 
 /**
  * Servicio de usuarios.
@@ -55,9 +55,12 @@ export async function autenticar(username: string, password: string): Promise<Us
   return coincide ? usuario : null;
 }
 
-/** Lista todos los usuarios (para el panel de administración). */
-export async function listar(): Promise<Usuario[]> {
-  const { rows } = await db.query<Usuario>('SELECT * FROM usuarios ORDER BY id');
+/** La ruta REST existente solicita el listado completo sin paginación. */
+export async function listar(pagina?: { limite: number; offset: number }): Promise<UsuarioSesion[]> {
+  const { rows } = await db.query<UsuarioSesion>(
+    'SELECT id, username, rol, nombre FROM usuarios ORDER BY id LIMIT $1 OFFSET $2',
+    [pagina?.limite ?? null, pagina?.offset ?? 0],
+  );
   return rows;
 }
 

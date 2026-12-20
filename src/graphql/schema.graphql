@@ -54,6 +54,7 @@ type Usuario {
   id: ID!
   usuario: String!
   rol: Rol!
+  nombre: String # ADMIN
 }
 
 type ReporteOrigen {
@@ -99,7 +100,7 @@ type Query {
   pedidos(mesaId: Int, estado: EstadoPedido, limite: Int, offset: Int): [Pedido!]! # BARISTA, MOZO, ADMIN
   resenas: [Resena!]!
   reportePorOrigen(desde: String, hasta: String): [ReporteOrigen!]! # ADMIN
-  usuarios: [Usuario!]! # ADMIN
+  usuarios(limite: Int, offset: Int): [Usuario!]! # ADMIN
   yo: Usuario
   # --- Integrante 5: agregá acá las consultas de reportes que use el panel ---
 }
