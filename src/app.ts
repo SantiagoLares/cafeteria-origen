@@ -1,5 +1,6 @@
 import path from 'path';
-import express from 'express';
+import express, { type RequestHandler } from 'express';
+import { expressMiddleware } from '@apollo/server/express4';
 import helmet from 'helmet';
 import config from './config';
 import { rutaNoEncontrada, manejadorErrores } from './middleware/errores';
@@ -11,6 +12,8 @@ import comentariosRoutes from './routes/comentarios.routes';
 import adminRoutes from './routes/admin.routes';
 import debugRoutes from './routes/debug.routes';
 import { emitirToken, verificarCsrf } from './middleware/csrf';
+import { crearContexto } from './graphql/contexto';
+import { crearServidor } from './graphql/servidor';
 
 const app = express();
 
@@ -32,6 +35,29 @@ app.use(
     },
   }),
 );
+// --- GraphQL ----------------------------------------------------------------
+// Va ANTES del express.json() global: así el límite de 100 KB de /graphql
+// (falla 32) se aplica en lugar del de 1 MB.
+// El middleware de Apollo se crea recién cuando el servidor terminó de
+// arrancar, así `app` se sigue exportando de forma sincrónica (los tests
+// importan `app` tal cual).
+const apollo = crearServidor({ produccion: config.nodeEnv === 'production' });
+const arranqueApollo = apollo.start();
+arranqueApollo.catch((err) => console.error('[graphql] no se pudo iniciar Apollo:', err));
+
+let manejadorGraphql: RequestHandler | undefined;
+app.use('/graphql', express.json({ limit: '100kb' }), async (req, res, next) => {
+  try {
+    await arranqueApollo;
+    manejadorGraphql ??= expressMiddleware(apollo, {
+      context: async ({ req: peticion }) => crearContexto(peticion),
+    });
+    await manejadorGraphql(req, res, next);
+  } catch (err) {
+    next(err);
+  }
+});
+
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.get('/api/csrf-token', (req, res) => {
