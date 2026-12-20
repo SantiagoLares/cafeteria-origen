@@ -22,6 +22,8 @@ const config: CodegenConfig = {
           Pedido: '../../tipos#Pedido as PedidoFila',
           ItemPedido: '../../tipos#PedidoItemFila',
           Mesa: '../../tipos#Mesa as MesaFila',
+          Usuario: '../../tipos#UsuarioSesion',
+          Resena: '../../tipos#Comentario',
         },
       },
     },

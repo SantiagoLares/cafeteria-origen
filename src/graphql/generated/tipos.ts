@@ -1,5 +1,5 @@
 import { GraphQLResolveInfo } from 'graphql';
-import { ProductoConPrecio, Pedido as PedidoFila, PedidoItemFila, Mesa as MesaFila } from '../../tipos';
+import { ProductoConPrecio, Pedido as PedidoFila, PedidoItemFila, Mesa as MesaFila, UsuarioSesion, Comentario } from '../../tipos';
 import { Contexto } from '../contexto';
 export type Maybe<T> = T | null;
 export type InputMaybe<T> = Maybe<T>;
@@ -340,11 +340,11 @@ export type ResolversTypes = ResolversObject<{
   ProductoInput: ProductoInput;
   Query: ResolverTypeWrapper<Record<PropertyKey, never>>;
   ReporteOrigen: ResolverTypeWrapper<ReporteOrigen>;
-  Resena: ResolverTypeWrapper<Resena>;
+  Resena: ResolverTypeWrapper<Comentario>;
   Rol: Rol;
   String: ResolverTypeWrapper<Scalars['String']['output']>;
   TipoProducto: TipoProducto;
-  Usuario: ResolverTypeWrapper<Usuario>;
+  Usuario: ResolverTypeWrapper<UsuarioSesion>;
   Variedad: ResolverTypeWrapper<Variedad>;
 }>;
 
@@ -364,9 +364,9 @@ export type ResolversParentTypes = ResolversObject<{
   ProductoInput: ProductoInput;
   Query: Record<PropertyKey, never>;
   ReporteOrigen: ReporteOrigen;
-  Resena: Resena;
+  Resena: Comentario;
   String: Scalars['String']['output'];
-  Usuario: Usuario;
+  Usuario: UsuarioSesion;
   Variedad: Variedad;
 }>;
 

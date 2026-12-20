@@ -402,6 +402,100 @@ export function reglaProfundidadMaxima(
   });
 }
 
+export const MAXIMO_ALIAS = 10;
+
+/**
+ * Falla 26: limita la cantidad de campos con alias de un documento
+ * (operaciones y fragmentos). Sin este límite, una sola petición podría traer
+ * cien `login` con alias. Se rechaza en la validación, antes de ejecutar nada.
+ */
+export function reglaAliasMaximo(maximo = MAXIMO_ALIAS): ValidationRule {
+  return (contexto) => {
+    let cantidad = 0;
+    return {
+      Field(campo) {
+        if (campo.alias) {
+          cantidad += 1;
+        }
+      },
+      Document: {
+        leave(documento) {
+          if (cantidad > maximo) {
+            contexto.reportError(
+              new GraphQLError(
+                `La consulta supera el máximo de ${maximo} alias por operación.`,
+                { nodes: documento, extensions: { code: 'TOO_MANY_REQUESTS' } },
+              ),
+            );
+          }
+        },
+      },
+    };
+  };
+}
+
+interface OpcionesLimite {
+  maximo: number;
+  ventanaMs: number;
+  ahora?: () => number;
+}
+
+interface RegistroIntentos {
+  intentos: number;
+  reiniciaEn: number;
+}
+
+/**
+ * Contador de intentos por clave (la IP) dentro de una ventana de tiempo.
+ * Falla 12 del TP4 en GraphQL: se cuenta cada intento de login, no cada
+ * petición HTTP, porque una petición puede traer varios `login` con alias.
+ */
+export class LimiteIntentos {
+  private readonly registros = new Map<string, RegistroIntentos>();
+  private readonly maximo: number;
+  private readonly ventanaMs: number;
+  private readonly ahora: () => number;
+
+  constructor({ maximo, ventanaMs, ahora = Date.now }: OpcionesLimite) {
+    this.maximo = maximo;
+    this.ventanaMs = ventanaMs;
+    this.ahora = ahora;
+  }
+
+  /**
+   * Reserva un intento ANTES de verificar la contraseña (así varias peticiones
+   * en paralelo no pasan todas el control). Devuelve false si ya no quedan.
+   */
+  registrarIntento(clave: string): boolean {
+    const ahora = this.ahora();
+    let registro = this.registros.get(clave);
+    if (!registro || ahora >= registro.reiniciaEn) {
+      registro = { intentos: 0, reiniciaEn: ahora + this.ventanaMs };
+      this.registros.set(clave, registro);
+    }
+    if (registro.intentos >= this.maximo) {
+      return false;
+    }
+    registro.intentos += 1;
+    return true;
+  }
+
+  /** Devuelve el intento reservado por un login correcto: esos no cuentan. */
+  descontar(clave: string): void {
+    const registro = this.registros.get(clave);
+    if (registro && registro.intentos > 0) {
+      registro.intentos -= 1;
+    }
+  }
+
+  reiniciar(): void {
+    this.registros.clear();
+  }
+}
+
+/** Igual que el TP4: 5 intentos fallidos por IP cada 15 minutos. */
+export const limiteLogin = new LimiteIntentos({ maximo: 5, ventanaMs: 15 * 60 * 1000 });
+
 /**
  * Reglas de validación que se aplican a cada operación antes de ejecutarla.
  * Cada integrante agrega la suya en su sección:
@@ -409,6 +503,7 @@ export function reglaProfundidadMaxima(
 export function reglasDeValidacion(): ValidationRule[] {
   return [
     // Falla 26, abuso de alias (integrante 4)
+    reglaAliasMaximo(),
 
     // Falla 28, consultas costosas (integrante 2)
     reglaCostoMaximo(),

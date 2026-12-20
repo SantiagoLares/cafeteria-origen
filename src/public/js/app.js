@@ -1,11 +1,9 @@
 /* =============================================================================
-   Cafetería Origen — lógica del sitio público (menú y reseñas)
-   El carrito y seguimiento viven en /js/carrito.js.
+   Cafetería Origen — lógica del sitio público (menú)
+   El carrito y seguimiento viven en /js/carrito.js y las reseñas en /js/resenas.js.
    ============================================================================= */
 (function () {
   'use strict';
-
-  var API = '/api';
 
   var estado = {
     tipo: '',
@@ -19,42 +17,6 @@
   function money(valor) {
     var n = Number(valor || 0);
     return n.toLocaleString('es-AR', { style: 'currency', currency: 'ARS' });
-  }
-
-  /* Token CSRF (sigue activo para reseñas hasta que Integrante 4 las migre) */
-  var tokenCsrf = null;
-
-  function obtenerToken() {
-    if (tokenCsrf) return Promise.resolve(tokenCsrf);
-    return fetch(API + '/csrf-token', { credentials: 'same-origin' })
-      .then(function (r) { return r.json(); })
-      .then(function (d) { tokenCsrf = d.csrfToken; return tokenCsrf; });
-  }
-
-  function api(url, opciones) {
-    opciones = opciones || {};
-    var metodo = (opciones.method || 'GET').toUpperCase();
-    var pedirToken = metodo === 'GET' ? Promise.resolve(null) : obtenerToken();
-
-    return pedirToken.then(function (token) {
-      if (token) {
-        opciones.headers = Object.assign({}, opciones.headers, { 'X-CSRF-Token': token });
-      }
-      return fetch(API + url, opciones);
-    }).then(function (res) {
-      if (res.status === 403) tokenCsrf = null;
-      return res.json().catch(function () { return {}; }).then(function (data) {
-        return { ok: res.ok, status: res.status, data: data };
-      });
-    });
-  }
-
-  function postJSON(url, cuerpo) {
-    return api(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(cuerpo || {}),
-    });
   }
 
   /* ------------------------------------------------------------- catálogo */
@@ -184,74 +146,6 @@
     grid.appendChild(error);
   }
 
-  /* --------------------------------------------------------------- reseñas */
-  function cargarReseñas() {
-    return api('/comentarios').then(function (resp) {
-      var cont = $('#lista-resenas');
-      cont.textContent = '';
-
-      if (!resp.ok || !resp.data.comentarios || resp.data.comentarios.length === 0) {
-        var mensaje = document.createElement('p');
-        mensaje.className = 'empty';
-        mensaje.textContent = 'Todavía no hay reseñas. ¡Sé el primero!';
-        cont.appendChild(mensaje);
-        return;
-      }
-
-      resp.data.comentarios.forEach(function (c) {
-        var article = document.createElement('article');
-        article.className = 'review';
-
-        var head = document.createElement('div');
-        head.className = 'review-head';
-
-        var author = document.createElement('span');
-        author.className = 'review-author';
-        author.textContent = c.autor;
-
-        var stars = document.createElement('span');
-        stars.className = 'review-stars';
-        var cantidadEstrellas = Number(c.calificacion || 0);
-        for (var i = 0; i < cantidadEstrellas; i++) {
-          stars.textContent += '★';
-        }
-
-        var texto = document.createElement('p');
-        texto.className = 'review-text';
-        texto.textContent = c.texto;
-
-        head.appendChild(author);
-        head.appendChild(stars);
-        article.appendChild(head);
-        article.appendChild(texto);
-        cont.appendChild(article);
-      });
-    });
-  }
-
-  function enviarReseña(evento) {
-    evento.preventDefault();
-    var feedback = $('#resena-feedback');
-    feedback.className = 'form-feedback';
-    feedback.textContent = 'Publicando…';
-
-    postJSON('/comentarios', {
-      autor: $('#resena-autor').value,
-      texto: $('#resena-texto').value,
-      calificacion: Number($('#resena-calificacion').value),
-    }).then(function (resp) {
-      if (!resp.ok) {
-        feedback.className = 'form-feedback is-error';
-        feedback.textContent = 'No se pudo publicar: ' + (resp.data.error || 'error desconocido');
-        return;
-      }
-      feedback.className = 'form-feedback is-ok';
-      feedback.textContent = '¡Gracias por tu reseña!';
-      $('#form-resena').reset();
-      cargarReseñas();
-    });
-  }
-
   /* ------------------------------------------------------------- listeners */
   function init() {
     window.__productos = {};
@@ -286,10 +180,7 @@
       }
     });
 
-    $('#form-resena').addEventListener('submit', enviarReseña);
-
     cargarProductos();
-    cargarReseñas();
   }
 
   if (document.readyState === 'loading') {

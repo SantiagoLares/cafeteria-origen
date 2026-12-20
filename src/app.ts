@@ -53,7 +53,7 @@ app.use('/graphql', express.json({ limit: '100kb' }), async (req, res, next) => 
   try {
     await arranqueApollo;
     manejadorGraphql ??= expressMiddleware(apollo, {
-      context: async ({ req: peticion }) => crearContexto(peticion),
+      context: async ({ req: peticion, res: respuesta }) => crearContexto(peticion, respuesta),
     });
     await manejadorGraphql(req, res, next);
   } catch (err) {
