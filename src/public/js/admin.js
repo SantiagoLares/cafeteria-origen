@@ -132,34 +132,41 @@
 
   /* ------------------------------------------------------------------ login */
 
+  var SESION_PANEL =
+    'query SesionPanel { yo { id usuario rol } }';
+
+  var LOGIN_PANEL =
+    'mutation LoginPanel($usuario: String!, $contrasena: String!) {' +
+    '  login(usuario: $usuario, contrasena: $contrasena) { id usuario rol }' +
+    '}';
+
+  var LOGOUT_PANEL =
+    'mutation LogoutPanel { logout }';
+
   function iniciarSesion(evento) {
     evento.preventDefault();
 
     var caja = $('#login-feedback');
     caja.className = 'form-feedback';
 
-    postJSON('/auth/login', {
-      username: $('#login-usuario').value,
-      password: $('#login-password').value
-    }).then(function (resp) {
-      if (!resp.ok) {
-        feedback(
-          caja,
-          'No pudimos iniciar sesión: ' +
-            (resp.data.error || 'error desconocido'),
-          false
-        );
-
-        return;
-      }
-
-      usuario = resp.data.usuario;
+    window.Origen.consultar(LOGIN_PANEL, {
+      usuario: $('#login-usuario').value,
+      contrasena: $('#login-password').value
+    }).then(function (datos) {
+      usuario = datos.login;
+      $('#login-password').value = '';
       mostrarPanel();
+    }).catch(function (error) {
+      feedback(
+        caja,
+        'No pudimos iniciar sesión: ' + error.message,
+        false
+      );
     });
   }
 
   function cerrarSesion() {
-    postJSON('/auth/logout', {}).then(function () {
+    window.Origen.consultar(LOGOUT_PANEL, {}).then(function () {
       usuario = null;
 
       $('#vista-login').hidden = false;
@@ -175,10 +182,10 @@
     var adminUser = $('#admin-user');
 
     adminUser.textContent =
-      'Sesión de ' + usuario.nombre + ' · rol: ' + usuario.rol;
+      'Sesión de ' + usuario.usuario + ' · rol: ' + usuario.rol;
 
     $('#panel-bienvenida').textContent =
-      'Hola, ' + usuario.nombre;
+      'Hola, ' + usuario.usuario;
 
     cargarTodo();
   }
@@ -1436,11 +1443,13 @@
     );
 
     // Verificar si existe una sesión activa.
-    api('/auth/yo').then(function (resp) {
-      if (resp.ok) {
-        usuario = resp.data.usuario;
+    window.Origen.consultar(SESION_PANEL, {}).then(function (datos) {
+      if (datos.yo) {
+        usuario = datos.yo;
         mostrarPanel();
       }
+    }).catch(function () {
+      // Sin sesión se queda la vista de login.
     });
   }
 
