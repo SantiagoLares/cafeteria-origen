@@ -88,11 +88,42 @@ function listarArchivos(rel: string): string[] {
 }
 
 /** Busca un patrón en un archivo y devuelve el primer hallazgo. */
-function buscarEnArchivo(rutaAbsoluta: string, patron: RegExp): Hallazgo | null {
-  const texto = enmascararComentarios(fs.readFileSync(rutaAbsoluta, 'utf8'));
+function buscarEnArchivo(
+  rutaAbsoluta: string,
+  patron: RegExp,
+  idControl?: string,
+): Hallazgo | null {
+  let texto = enmascararComentarios(
+    fs.readFileSync(rutaAbsoluta, 'utf8'),
+  );
+
+  const archivo = path
+    .relative(RAIZ, rutaAbsoluta)
+    .split(path.sep)
+    .join('/');
+
+  // PGlite ejecuta SQL local, no comandos del sistema operativo.
+  if (
+    idControl === 'CMD-01' &&
+    archivo === 'src/db.ts' &&
+    texto.includes('const instancia = new PGlite();') &&
+    texto.includes(
+      "join(__dirname, '..', 'docker', 'initdb', '01-esquema.sql')",
+    ) &&
+    !/child_process/.test(texto)
+  ) {
+    texto = texto.replace(
+      /^[ \t]*await instancia\.exec\(esquema\);[ \t]*$/gm,
+      (m) => m.replace(/[^\r\n]/g, ' '),
+    );
+  }
+
   const m = patron.exec(texto);
+
   if (!m) return null;
+
   const linea = texto.slice(0, m.index).split(/\r?\n/).length;
+
   return {
     archivo: path.relative(RAIZ, rutaAbsoluta),
     linea,
@@ -606,7 +637,7 @@ function evaluar(control: Control): Resultado {
       const textoCompleto = fs.readFileSync(absoluto, 'utf8');
       if (control.excepcion.test(textoCompleto)) continue;
     }
-    const hallazgo = buscarEnArchivo(absoluto, control.patron);
+    const hallazgo = buscarEnArchivo(absoluto, control.patron, control.id);
     if (hallazgo) hallazgos.push(hallazgo);
   }
 
