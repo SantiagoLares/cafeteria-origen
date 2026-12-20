@@ -231,3 +231,11 @@ El apunte es explícito: **se observa y se defiende, no se automatiza**.
 ## 7. Entregables del alumno
 
 Copiar el link del repositorio en [`Documento de Google Sheet`](https://docs.google.com/spreadsheets/d/1pDqMmQXn5BgECrv8xF_jXD2uE_Iyz9xq38HmnOxnvBU/edit?gid=0#gid=0)
+
+
+Herramienta de specs: OpenSpec (o la que haya elegido el grupo).
+Levantar: docker compose up -d --build, y el endpoint POST http://localhost:8080/graphql.
+Tests: npm test (sin Docker), npm run test:seguridad, npm run check:security.
+Esquema: src/graphql/schema.graphql y npm run codegen.
+Ejemplo:
+query Productos { productos(filtro: { origen: "Colombia", precioMax: 8000 }) { nombre precio } }
