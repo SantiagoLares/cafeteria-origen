@@ -475,3 +475,59 @@ Lo hago yo desde acá: exporto la sesión y la paso a un `.md` en `docs/sesiones
 
 ### 🤖 Agente
 - 🔧 `export_transcript`
+
+### 🤖 Agente
+- 🔧 `Bash`: Unzip export and look at existing session file format
+
+### 🤖 Agente
+- 🔧 `Bash`: Inspect transcript structure and check for personal email
+
+### 🤖 Agente
+- 🔧 `Bash`: Convert transcript to clean Markdown session log
+
+### 🤖 Agente
+
+Quedan rutas locales con tu usuario de Windows; las reemplazo y agrego la sesión al índice.
+
+
+### 🤖 Agente
+- 🔧 `Bash`: Scrub local paths and add session to index
+
+### 🤖 Agente
+- 🔧 `Bash`: Show remaining personal-data matches
+
+### 🤖 Agente
+
+Esos son solo el `noreply` de Anthropic, que el filtro tapó de más. Los restauro.
+
+
+### 🤖 Agente
+- 🔧 `Bash`: Restore noreply addresses and confirm clean file
+
+### 🤖 Agente
+
+Ya está hecho. `/export` no funciona en esta app de escritorio, así que exporté la sesión desde acá.
+
+- **Exportación original:** `<ruta local>`. No la subas al repo: tiene metadatos y tu email.
+- **Versión para el repo:** [docs/sesiones/integrante-4-sesion.md](docs/sesiones/integrante-4-sesion.md). Tiene tus mensajes, mis respuestas y una línea por cada herramienta que usé, sin los resultados crudos. Le saqué tu email y las rutas con tu usuario de Windows.
+- **Índice:** agregué en [docs/sesiones/INDICE.md](docs/sesiones/INDICE.md) la sección del integrante 4. Tiene las 3 filas que pide la consigna (especificación, TDD y seguridad), todas apuntando a ese archivo, igual que hizo el integrante 3 con su sesión única.
+
+La exportación llega hasta antes de este último pedido. Si querés que incluya también esta parte, decime al final y la vuelvo a generar.
+
+Commit (después del 6 de la lista anterior):
+```powershell
+git add docs/sesiones/integrante-4-sesion.md docs/sesiones/INDICE.md
+```
+```powershell
+git commit -m "docs: registra la sesión de IA del integrante 4" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+```
+
+
+---
+
+## 👤 Integrante
+
+ya commitee, volvé a exportar la sesión completa
+
+### 🤖 Agente
+- 🔧 `export_transcript`
