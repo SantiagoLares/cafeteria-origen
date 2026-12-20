@@ -32,7 +32,9 @@ function loginsConAlias(cantidad: number): string {
   return `mutation Muchos { ${campos.join(' ')} }`;
 }
 
-describe('Falla 12 en GraphQL: límite de login contado por intento', () => {
+// Cada login verifica la contraseña con bcrypt (costo 12): varios seguidos,
+// en paralelo con los demás archivos de seguridad, superan los 5 s por defecto.
+describe('Falla 12 en GraphQL: límite de login contado por intento', { timeout: 30000 }, () => {
   beforeAll(async () => {
     await inicializarBase();
     servidor = crearServidor({ produccion: false });

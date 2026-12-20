@@ -5,7 +5,11 @@ import type { Rol } from '../src/tipos';
 
 export interface RespuestaGraphql<T> {
   data?: T | null;
-  errors?: ReadonlyArray<{ message: string; extensions?: { code?: string } }>;
+  errors?: ReadonlyArray<{
+    message: string;
+    path?: ReadonlyArray<string | number>;
+    extensions?: { code?: string };
+  }>;
 }
 
 /**
