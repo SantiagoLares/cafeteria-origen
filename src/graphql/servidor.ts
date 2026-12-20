@@ -60,7 +60,11 @@ export function crearServidor(
     typeDefs: esquema,
     resolvers: resolversActivos,
 
+    // Falla 8: rechaza las peticiones "simples" que un formulario ajeno puede mandar.
     csrfPrevention: true,
+
+    // Falla 29: un arreglo de operaciones en un solo POST se rechaza con 400.
+    allowBatchedHttpRequests: false,
 
     includeStacktraceInErrorResponses: false,
 
