@@ -8,10 +8,21 @@ export interface RespuestaGraphql<T> {
   errors?: ReadonlyArray<{ message: string; extensions?: { code?: string } }>;
 }
 
-/** Contexto de prueba: sin rol es un anónimo. */
+/**
+ * Contexto de prueba: sin rol es un anónimo.
+ * `ip` y `sesion` son valores neutros: los tests de sesión los reemplazan.
+ */
 export function contextoDe(rol?: Rol): Contexto {
   const usuario = rol ? { id: 1, username: rol, rol, nombre: rol } : null;
-  return { usuario, loaders: crearLoaders() };
+  return {
+    usuario,
+    loaders: crearLoaders(),
+    ip: '127.0.0.1',
+    sesion: {
+      iniciar: () => undefined,
+      cerrar: () => undefined,
+    },
+  };
 }
 
 /** Ejecuta una operación contra el servidor sin pasar por HTTP. */
