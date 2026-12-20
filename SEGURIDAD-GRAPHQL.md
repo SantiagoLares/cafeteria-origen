@@ -73,7 +73,23 @@ Resultado:
 **Responsable:** integrante 3 (completar)
 
 ## Falla 28: consultas costosas
-**Responsable:** integrante 2 (completar)
+**Responsable:** integrante 2
+
+**Qué es.** En GraphQL el cliente elige qué campos y relaciones pedir. Sin un límite de complejidad ni un tope de paginación, una sola consulta con listas anidadas (`pedido -> mesa -> pedidos -> mesa -> pedidos -> items`) o con un `limite` excesivo puede agotar la CPU, la memoria y la base de datos (DoS).
+
+**Cómo se observó.** Con la app corriendo en `http://localhost:8080/graphql`:
+
+1. Consulta anidada costosa (sin `limite`, costo estimado `3123 > 1500`):
+```bash
+curl -s -X POST http://localhost:8080/graphql \
+  -H "Content-Type: application/json" \
+  -d '{"query":"query Costosa { pedido(id: \"1\") { mesa { pedidos { mesa { pedidos { items { producto { id nombre } } } } } } } }"}'
+
+**Cómo se corrigió.** Se implementó reglaCostoMaximo en src/graphql/seguridad.ts (tope COSTO_MAXIMO = 1500, multiplicador por defecto 10 y worst-case 50 si limite llega como variable GraphQL), que rechaza con TOO_MANY_REQUESTS en fase de validación. Además se agregó PaginacionSchema con Zod en src/graphql/validacion.ts (limite entre 1 y 50, offset >= 0, rechazando fuera de rango con BAD_USER_INPUT) aplicada a los listados.
+
+**Qué test la cubre.** tests/seguridad/costo.test.ts (CA-1 a CA-4).
+
+**Qué cambiaría en un proyecto real.** Usaría análisis de complejidad con resolución real de variables y pesos por campo definidos en el esquema (por ejemplo graphql-query-complexity), además de paginación por cursor (Relay Connections) en lugar de OFFSET, porque un OFFSET alto degrada las consultas en PostgreSQL.
 
 ## Falla 29: batching sin límite
 **Responsable:** integrante 4 (completar)
