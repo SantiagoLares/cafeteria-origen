@@ -13,10 +13,11 @@ export const VARIEDADES_PERMITIDAS: readonly Variedad[] = [
 ];
 
 export const ESTADOS_PERMITIDOS = [
-  'abierto',
-  'preparando',
-  'listo',
-  'entregado',
+  'PENDIENTE',
+  'EN_PREPARACION',
+  'LISTO',
+  'ENTREGADO',
+  'CANCELADO',
 ] as const;
 
 export type EstadoPedido = (typeof ESTADOS_PERMITIDOS)[number];

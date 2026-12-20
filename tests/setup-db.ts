@@ -15,7 +15,7 @@ vi.mock('../src/db', async () => {
   );
 
   return {
-    query: (texto: string, parametros: unknown[] = []) => memoria.query(texto, parametros),
+    query: vi.fn((texto: string, parametros: unknown[] = []) => memoria.query(texto, parametros)),
     pool: { end: async () => undefined },
   };
 });

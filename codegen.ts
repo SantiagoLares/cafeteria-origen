@@ -19,6 +19,9 @@ const config: CodegenConfig = {
         useIndexSignature: true,
         mappers: {
           Producto: '../../tipos#ProductoConPrecio',
+          Pedido: '../../tipos#Pedido as PedidoFila',
+          ItemPedido: '../../tipos#PedidoItemFila',
+          Mesa: '../../tipos#Mesa as MesaFila',
         },
       },
     },

@@ -172,12 +172,12 @@
           <h3>Datos del pedido</h3>
           <div class="grid-2">
             <label class="field">
-              <span>Mesa</span>
-              <input type="text" id="pedido-mesa" name="mesa" required minlength="1" maxlength="10" placeholder="Ej: 4">
+              <span>Mesa (opcional)</span>
+              <input type="text" id="pedido-mesa" name="mesa" maxlength="10" placeholder="Ej: 4 (vacío = barra)">
             </label>
             <label class="field">
-              <span>Tu nombre</span>
-              <input type="text" id="pedido-cliente" name="cliente" required minlength="2" maxlength="40" placeholder="Ej: Ana">
+              <span>Tu nombre (opcional)</span>
+              <input type="text" id="pedido-cliente" name="cliente" maxlength="40" placeholder="Ej: Ana">
             </label>
           </div>
           <button type="submit" class="btn btn-primary btn-block">Enviar pedido a la barra</button>
@@ -195,6 +195,18 @@
           </div>
           <p class="muted small">Los precios se calculan en el servidor a partir
             del catálogo (costo del café + precio base).</p>
+        </div>
+
+        <div class="card mt">
+          <h3>Seguí tu pedido</h3>
+          <form id="form-seguir-pedido" novalidate>
+            <label class="field">
+              <span>Número de pedido</span>
+              <input type="text" id="seguir-pedido-id" placeholder="Ej: 1">
+            </label>
+            <button type="submit" class="btn btn-ghost btn-block">Consultar estado</button>
+          </form>
+          <div id="seguimiento-resultado" class="mt small"></div>
         </div>
       </aside>
 
@@ -257,6 +269,7 @@
 </footer>
 
 <script src="/js/graphql.js"></script>
+<script src="/js/carrito.js"></script>
 <script src="/js/app.js"></script>
 </body>
 </html>

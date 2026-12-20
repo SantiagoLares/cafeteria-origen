@@ -270,6 +270,29 @@ Un producto por id:
 
     query Producto { producto(id: "5") { nombre precio } }
 
+Crear un pedido:
+
+    mutation CrearPedido($input: NuevoPedidoInput!) {
+      crearPedido(input: $input) {
+        id
+        estado
+        total
+        mesa { numero }
+      }
+    }
+
+Seguir un pedido por id:
+
+    query Pedido($id: ID!) {
+      pedido(id: $id) {
+        id
+        estado
+        total
+        mesa { numero }
+        items { cantidad subtotal producto { nombre } }
+      }
+    }
+
 (Cada integrante agrega acá un ejemplo de sus operaciones.)
 
 ### Documentación del TP
