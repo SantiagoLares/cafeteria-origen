@@ -378,6 +378,7 @@ test('CA-25: al salir se vacían datos privados antes de entrar como cliente', a
   await abrir(page);
   await pestaña(page, 'usuarios');
   await expect(page.locator('#tabla-usuarios')).toContainText('Valentina');
+  await pestaña(page, 'cuenta');
   await page.locator('#nueva-password').fill('DatoSinEnviar_89!');
   await pestaña(page, 'productos');
   await page.locator('#p-nombre').fill('Borrador privado');
