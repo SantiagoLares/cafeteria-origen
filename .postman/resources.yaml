@@ -1,0 +1,7 @@
+# Use this workspace to collaborate
+workspace:
+  id: ad6b8366-0856-4d2d-83b2-821cac286789
+
+localResources:
+  specs:
+    - ../src/graphql/schema.graphql
