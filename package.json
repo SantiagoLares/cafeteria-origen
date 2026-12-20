@@ -13,7 +13,8 @@
     "test:legacy": "node --import tsx --test --test-concurrency=1 \"tests/*.test.ts\"",
     "test:seguridad:legacy": "node --import tsx --test --test-concurrency=1 tests/seguridad.test.ts tests/seguridad-login.test.ts tests/seguridad-fuerza-bruta.test.ts",
     "codegen": "graphql-codegen --config codegen.ts",
-    "check:security": "node --import tsx scripts/check-security.ts"
+    "check:security": "node --import tsx scripts/check-security.ts",
+    "start:e2e": "node --import tsx scripts/servidor-e2e.ts"
   },
   "engines": {
     "node": ">=20"

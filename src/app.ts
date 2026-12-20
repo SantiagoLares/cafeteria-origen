@@ -41,7 +41,10 @@ app.use(
 // El middleware de Apollo se crea recién cuando el servidor terminó de
 // arrancar, así `app` se sigue exportando de forma sincrónica (los tests
 // importan `app` tal cual).
-const apollo = crearServidor({ produccion: config.nodeEnv === 'production' });
+const apollo = crearServidor({
+  produccion: config.nodeEnv === 'production',
+  pruebas: process.env.ORIGEN_E2E === '1',
+});
 const arranqueApollo = apollo.start();
 arranqueApollo.catch((err) => console.error('[graphql] no se pudo iniciar Apollo:', err));
 
