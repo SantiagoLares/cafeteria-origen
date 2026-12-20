@@ -27,7 +27,7 @@ const CODIGOS_PUBLICOS = new Set<string>([
 /** Frases como «Did you mean "cambiarRol"?» que GraphQL agrega a algunos errores. */
 const SUGERENCIA = /\s*Did you mean[^?]*\?/gi;
 
-export const COSTO_MAXIMO = 4000;
+export const COSTO_MAXIMO = 1500;
 export const FACTOR_LISTA_DEFECTO = 10;
 
 function leerCodigoPublico(error: unknown): string | undefined {
@@ -146,11 +146,14 @@ function tipoRaizOperacion(
 
 function obtenerFactorLista(campo: FieldNode): number {
   const argLimite = campo.arguments?.find((arg) => arg.name.value === 'limite');
-  if (argLimite && argLimite.value.kind === Kind.INT) {
+  if (argLimite?.value.kind === Kind.INT) {
     const valor = Number.parseInt(argLimite.value.value, 10);
     if (Number.isInteger(valor) && valor > 0) {
       return valor;
     }
+  }
+  if (argLimite?.value.kind === Kind.VARIABLE) {
+    return 50;
   }
   return FACTOR_LISTA_DEFECTO;
 }
