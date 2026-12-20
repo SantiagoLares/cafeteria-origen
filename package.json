@@ -14,7 +14,8 @@
     "test:seguridad:legacy": "node --import tsx --test --test-concurrency=1 tests/seguridad.test.ts tests/seguridad-login.test.ts tests/seguridad-fuerza-bruta.test.ts",
     "codegen": "graphql-codegen --config codegen.ts",
     "check:security": "node --import tsx scripts/check-security.ts",
-    "start:e2e": "node --import tsx scripts/servidor-e2e.ts"
+    "start:e2e": "node --import tsx scripts/servidor-e2e.ts",
+    "test:e2e": "playwright test --config=playwright.config.ts"
   },
   "engines": {
     "node": ">=20"
@@ -36,6 +37,7 @@
     "@graphql-codegen/cli": "8.0.0",
     "@graphql-codegen/typescript": "7.0.2",
     "@graphql-codegen/typescript-resolvers": "7.0.1",
+    "@playwright/test": "^1.66.1",
     "@types/bcryptjs": "^2.4.6",
     "@types/express": "^4.17.21",
     "@types/node": "^22.10.0",
