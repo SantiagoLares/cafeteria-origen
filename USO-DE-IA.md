@@ -93,6 +93,31 @@ Mínimo 5 entradas en el grupo, y al menos 2 sobre las fallas 25 a 32. Se comple
 - **Resultado:** 37 de 37 controles críticos aprobados.
 - **Commit:** `b3121fe`.
 
+## Entradas del integrante 4
+
+### Entrada 9: criterio de aceptación imposible para el abuso de alias (falla 26)
+- **Integrante:** 4
+- **Qué se le pidió al agente (Claude Code):** especificar el límite de login contado por intento y la falla 26.
+- **Qué devolvió:** un CA-4 que decía que, con 6 `login` con alias y contraseña incorrecta en una sola operación, los 5 primeros responden `UNAUTHENTICATED` y el sexto `TOO_MANY_REQUESTS`.
+- **Qué estaba mal:** GraphQL ejecuta las mutaciones en serie y corta en el primer error de un campo no nulo (`login: Usuario!`). Los alias siguientes nunca se ejecutan, así que ese criterio no se podía cumplir y el test habría quedado rojo para siempre (o alguien lo habría «arreglado» cambiando el test).
+- **Cómo se detectó:** en la revisión de la spec, antes de escribir el test, contrastándola con cómo ejecuta graphql-js las mutaciones.
+- **Cómo se corrigió:** se reescribió la spec (CA-4: un login con alias junto a uno correcto también cuenta; CA-4b: los alias que no se ejecutan no suman intentos) antes del commit de tests en rojo. La reflexión de la falla 26 explica por qué igual se limitan los alias.
+
+### Entrada 10: tests de login que fallaban por tiempo, no por lógica
+- **Integrante:** 4
+- **Qué se le pidió al agente:** poner en verde los tests de la falla 12 en GraphQL.
+- **Qué devolvió:** la implementación de `limiteLogin`; los tests pasaban solos (1,7 a 3,2 s) pero `npm run test:seguridad` marcaba 3 fallas.
+- **Qué estaba mal:** las fallas eran timeouts de 5 s: cada login verifica bcrypt con costo 12 y, corriendo en paralelo con los demás archivos de seguridad, varios logins seguidos superan el tiempo por defecto de Vitest.
+- **Cómo se detectó:** corriendo el archivo solo y con `--reporter=verbose` para ver la duración de cada test.
+- **Cómo se corrigió:** se amplió el tiempo máximo del bloque a 30 s, sin tocar ninguna aserción, en un commit aparte. No se bajó el costo de bcrypt, que es una corrección del TP4.
+
+### Entrada 11: el formulario de reseñas pedía el nombre del autor
+- **Integrante:** 4
+- **Qué se le pidió al agente:** migrar las reseñas del sitio a `crearResena`.
+- **Qué estaba mal:** el formulario del TP4 dejaba escribir cualquier nombre de autor. En el esquema, `crearResena(texto, puntaje)` exige sesión, así que el autor tiene que salir de la sesión y no de un campo que el cliente controla.
+- **Cómo se detectó:** comparando el formulario de `index.html` con el SDL de la consigna.
+- **Cómo se corrigió:** el resolver toma el autor de la sesión, se quitó el campo «Tu nombre» y `resenas.js` muestra el aviso cuando no hay sesión. Se probó a mano en el navegador: sin sesión muestra el error y conserva el texto; con sesión publica y el HTML del texto se ve escapado (`&lt;b&gt;`).
+
 ### Herramienta utilizada y revisión humana
 
 Se utilizó ChatGPT como asistente de programación, debido a que la extensión Codex de VS Code informó que se había alcanzado el límite de uso.

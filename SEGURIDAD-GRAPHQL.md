@@ -67,7 +67,23 @@ Resultado:
 **Qué cambiaría en un proyecto real.** La introspección sirve para trabajar, así que la dejaría solo en desarrollo y publicaría el esquema para los clientes legítimos por otro canal (un archivo versionado). Y no dependería únicamente de `NODE_ENV`: revisaría en el despliegue que de verdad valga `production`.
 
 ## Falla 26: abuso de alias
-**Responsable:** integrante 4 (completar)
+**Responsable:** integrante 4
+
+**Qué es.** Un alias permite pedir el mismo campo varias veces en una sola operación (`a1: login(...) a2: login(...)`). En REST el límite de intentos del TP4 (`express-rate-limit` sobre `/api/auth/login`) contaba peticiones HTTP; en GraphQL una sola petición puede traer cien `login` con alias, así que ese contador se esquiva.
+
+**Cómo se observó.** Con los tests en rojo (`test: sesión, reseñas, alias, batching y CSRF (rojo)`): una mutación con 100 `login` con alias pasaba la validación y llegaba a ejecutarse, y no había ningún contador de intentos en GraphQL. Para reproducirlo en `localhost` (con el servidor corriendo):
+```
+curl -s -X POST http://localhost:8080/graphql -H "Content-Type: application/json" -d "{\"query\":\"mutation M { a: login(usuario: \\\"barista\\\", contrasena: \\\"x1\\\") { id } b: login(usuario: \\\"barista\\\", contrasena: \\\"x2\\\") { id } }\"}"
+```
+Al revisarlo apareció un detalle: GraphQL ejecuta las mutaciones en serie y, como `login` devuelve `Usuario!` (no nulo), corta en el primer login fallido. Con este esquema el ataque rinde un intento por petición, pero alcanza con mezclar logins correctos y fallidos, o con que algún día el campo pase a ser nullable, para que vuelva a rendir muchos. Por eso igual se limita.
+
+**Cómo se corrigió.** Dos capas en `src/graphql/seguridad.ts`:
+- `reglaAliasMaximo(10)`: regla de validación que cuenta los campos con alias de todo el documento (también dentro de fragmentos) y rechaza con `TOO_MANY_REQUESTS` antes de ejecutar resolvers.
+- `LimiteIntentos` / `limiteLogin`: el resolver `login` reserva un intento por cada ejecución (no por petición HTTP) antes de tocar la base o bcrypt. Con 5 fallidos por IP en 15 minutos responde `TOO_MANY_REQUESTS`, aunque la contraseña sea correcta. Los logins correctos devuelven su intento, como `skipSuccessfulRequests` del TP4.
+
+**Qué test la cubre.** `tests/seguridad/alias-login.test.ts` (CA-1 a CA-6) y `tests/unit/limite-intentos.test.ts`.
+
+**Qué cambiaría en un proyecto real.** El contador vive en memoria: se pierde al reiniciar y no se comparte entre réplicas, así que lo llevaría a Redis. Contaría también por cuenta (no solo por IP), para frenar a un atacante que rota IPs contra un mismo usuario, y le daría a cada campo un costo propio en lugar de un tope fijo de alias.
 
 ## Falla 27: consultas profundas
 **Responsable:** integrante 3 — Santiago Lares.
@@ -135,7 +151,21 @@ curl -s -X POST http://localhost:8080/graphql \
 **Qué cambiaría en un proyecto real.** Usaría análisis de complejidad con resolución real de variables y pesos por campo definidos en el esquema (por ejemplo graphql-query-complexity), además de paginación por cursor (Relay Connections) en lugar de OFFSET, porque un OFFSET alto degrada las consultas en PostgreSQL.
 
 ## Falla 29: batching sin límite
-**Responsable:** integrante 4 (completar)
+**Responsable:** integrante 4
+
+**Qué es.** Apollo puede aceptar un arreglo de operaciones en un solo POST (`[{query...}, {query...}, ...]`). Sin límite, un arreglo de 500 operaciones multiplica el trabajo del servidor y, como cada elemento es una operación aparte, esquiva los límites que se aplican por operación (alias, costo, profundidad).
+
+**Cómo se observó.** Apollo Server 4 trae el batching apagado por defecto, así que en este proyecto la falla no estaba abierta: el test `CA-7` pasó ya en el commit en rojo. Para verla hay que activarlo a mano (`allowBatchedHttpRequests: true` en `crearServidor`) y mandar un arreglo:
+```
+curl -s -X POST http://localhost:8080/graphql -H "Content-Type: application/json" -d "[{\"query\":\"query A { yo { id } }\"},{\"query\":\"query B { yo { id } }\"}]"
+```
+Con la opción activada responde un arreglo con un resultado por operación; con la corrección responde 400.
+
+**Cómo se corrigió.** `allowBatchedHttpRequests: false` escrito explícitamente en `src/graphql/servidor.ts`, para que nadie lo active sin darse cuenta (el valor por defecto podría cambiar en otra versión). Así también se cumple el «máximo 5 operaciones por petición» de `AGENTS.md`.
+
+**Qué test la cubre.** `tests/integracion/csrf-batching.test.ts` (CA-7): un arreglo de 10 `login` fallidos responde 400, no ejecuta ninguno y no suma intentos.
+
+**Qué cambiaría en un proyecto real.** Si un cliente necesitara batching (por ejemplo, para reducir viajes con mala señal), lo habilitaría con un tope chico de operaciones por petición y aplicaría el costo, los alias y el límite de login sobre el lote completo, no operación por operación.
 
 ## Falla 30: autorización por campo ausente
 **Responsable:** integrante 3 — Santiago Lares.

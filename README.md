@@ -295,6 +295,32 @@ Seguir un pedido por id:
 
 (Cada integrante agrega acá un ejemplo de sus operaciones.)
 
+### Sesión y reseñas — Integrante 4
+
+Iniciar sesión (deja la cookie `sid`, HttpOnly y SameSite=Lax). Máximo 5 intentos fallidos por IP cada 15 minutos, contados por cada `login` que se ejecuta:
+
+    mutation Login($usuario: String!, $contrasena: String!) {
+      login(usuario: $usuario, contrasena: $contrasena) { id usuario rol }
+    }
+
+Usuario actual (`null` si no hay sesión) y cierre de sesión:
+
+    query Yo { yo { id usuario rol } }
+
+    mutation Logout { logout }
+
+Reseñas (lectura pública; crear exige sesión, texto de 1 a 500 caracteres y puntaje de 1 a 5; eliminar exige ADMIN):
+
+    query Resenas { resenas { id autor texto puntaje creadaEn } }
+
+    mutation CrearResena($texto: String!, $puntaje: Int!) {
+      crearResena(texto: $texto, puntaje: $puntaje) { id autor texto puntaje }
+    }
+
+    mutation EliminarResena($id: ID!) { eliminarResena(id: $id) }
+
+Límites de seguridad: como máximo 10 alias por operación (falla 26) y sin batching: un arreglo de operaciones responde 400 (falla 29). Toda petición tiene que ir con `Content-Type: application/json` (`csrfPrevention`).
+
 ### Documentación del TP
 - `SEGURIDAD-GRAPHQL.md`: reflexión de las fallas 25 a 32
 - `REST-VS-GRAPHQL.md`: qué se ganó y qué se perdió
