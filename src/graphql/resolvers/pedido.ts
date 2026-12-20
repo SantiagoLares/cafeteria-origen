@@ -4,7 +4,7 @@ import type { ErrorHttp } from '../../tipos';
 import { parsearIdEntero } from '../../validacion';
 import { errorApi } from '../errores';
 import type { EstadoPedido, Resolvers } from '../generated/tipos';
-import { validar } from '../validacion';
+import { validar, validarPaginacion } from '../validacion';
 
 const ESTADOS_VALIDOS = new Set<EstadoPedido>([
   'PENDIENTE',
@@ -110,11 +110,12 @@ export const resolversPedido: Resolvers = {
     id: (m) => String(m.id),
     numero: (m) => m.numero,
     pedidos: async (mesa, args, ctx) => {
+      const { limite, offset } = validarPaginacion(args);
       const lista = await ctx.loaders.pedidosPorMesaId.load(mesa.id);
-      if (!args.estado) {
-        return lista;
-      }
-      return lista.filter((p) => normalizarEstado(p.estado) === args.estado);
+      const filtrada = args.estado
+        ? lista.filter((p) => normalizarEstado(p.estado) === args.estado)
+        : lista;
+      return filtrada.slice(offset, offset + limite);
     },
   },
 };

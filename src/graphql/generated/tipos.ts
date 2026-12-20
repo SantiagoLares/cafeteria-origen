@@ -49,6 +49,8 @@ export type Mesa = {
 
 export type MesaPedidosArgs = {
   estado?: InputMaybe<EstadoPedido>;
+  limite?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type Mutation = {
@@ -186,7 +188,9 @@ export type QueryPedidoArgs = {
 
 export type QueryPedidosArgs = {
   estado?: InputMaybe<EstadoPedido>;
+  limite?: InputMaybe<Scalars['Int']['input']>;
   mesaId?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
 };
 
 
@@ -197,6 +201,8 @@ export type QueryProductoArgs = {
 
 export type QueryProductosArgs = {
   filtro?: InputMaybe<FiltroProductos>;
+  limite?: InputMaybe<Scalars['Int']['input']>;
+  offset?: InputMaybe<Scalars['Int']['input']>;
 };
 
 

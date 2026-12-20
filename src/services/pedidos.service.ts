@@ -10,6 +10,7 @@ import {
   validarTexto,
 } from '../validacion';
 import type {
+  EstadoPedidoGql,
   Mesa,
   Pedido,
   PedidoConItems,
@@ -198,6 +199,64 @@ export async function obtenerPorId(id: Id): Promise<Pedido | null> {
     [idValido]
   );
   return rows[0] ?? null;
+}
+
+/** Filtros y paginación para consultar la cola de pedidos desde GraphQL. */
+export interface FiltrosPedidosPaginados {
+  mesaId?: number | null;
+  estado?: EstadoPedidoGql | null;
+  limite: number;
+  offset: number;
+}
+
+const ESTADOS_A_LEGACY: Record<EstadoPedidoGql, string> = {
+  PENDIENTE: 'abierto',
+  EN_PREPARACION: 'preparando',
+  LISTO: 'listo',
+  ENTREGADO: 'entregado',
+  CANCELADO: 'cancelado',
+};
+
+/** Lista pedidos con filtros opcionales y paginación parametrizada (orden id DESC). */
+export async function listarPaginado({
+  mesaId,
+  estado,
+  limite,
+  offset,
+}: FiltrosPedidosPaginados): Promise<Pedido[]> {
+  const condiciones: string[] = [];
+  const valores: unknown[] = [];
+
+  if (mesaId != null) {
+    const mesaIdValido = validarIdEntero(mesaId, 'mesaId');
+    valores.push(mesaIdValido);
+    condiciones.push('mesa_id = $' + valores.length);
+  }
+
+  if (estado != null) {
+    const legacy = ESTADOS_A_LEGACY[estado];
+    valores.push(estado, legacy);
+    const idxEstado = valores.length - 1;
+    const idxLegacy = valores.length;
+    condiciones.push('(estado = $' + idxEstado + ' OR LOWER(estado) = $' + idxLegacy + ')');
+  }
+
+  const where = condiciones.length > 0 ? ' WHERE ' + condiciones.join(' AND ') : '';
+  valores.push(limite);
+  const idxLimite = valores.length;
+  valores.push(offset);
+  const idxOffset = valores.length;
+
+  const sql =
+    'SELECT * FROM pedidos' +
+    where +
+    ' ORDER BY id DESC LIMIT $' +
+    idxLimite +
+    ' OFFSET $' +
+    idxOffset;
+
+  const { rows } = await db.query<Pedido>(sql, valores);
+  return rows;
 }
 
 /** Lista pedidos (con filtro opcional por mesa, parametrizado). */

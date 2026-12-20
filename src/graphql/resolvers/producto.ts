@@ -3,7 +3,7 @@ import { NOTAS_ORIGEN } from '../../catalogo';
 import * as catalogo from '../../services/catalogo.service';
 import type { TipoProducto as TipoDb } from '../../tipos';
 import type { Resolvers, TipoProducto as TipoGql } from '../generated/tipos';
-import { validar } from '../validacion';
+import { validar, validarPaginacion } from '../validacion';
 
 /** El esquema usa EXPRESO / FILTRADO / PASTELERIA; la base guarda espresso / filtrado / pasteleria. */
 const TIPO_A_DB: Record<TipoGql, TipoDb> = {
@@ -35,6 +35,7 @@ export const resolversProducto: Resolvers = {
   Query: {
     productos: async (_raiz, args) => {
       const filtro = validar(FiltroSchema, args.filtro) ?? {};
+      const { limite, offset } = validarPaginacion(args);
 
       // Los filtros llegan como parámetros al servicio: nunca se arma SQL con ellos.
       const lista = await catalogo.listar({
@@ -45,7 +46,9 @@ export const resolversProducto: Resolvers = {
 
       // El precio sale de calcularPrecio() dentro del servicio; acá solo se compara.
       const precioMax = filtro.precioMax;
-      return typeof precioMax === 'number' ? lista.filter((p) => p.precio <= precioMax) : lista;
+      const filtrada =
+        typeof precioMax === 'number' ? lista.filter((p) => p.precio <= precioMax) : lista;
+      return filtrada.slice(offset, offset + limite);
     },
 
     producto: async (_raiz, { id }) => catalogo.obtener(id),
