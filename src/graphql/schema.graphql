@@ -21,6 +21,13 @@ type Producto {
   precio: Int! # resultado de calcularPrecio(), en pesos
 }
 
+type ProductoAdmin {
+  producto: Producto!
+  precioBase: Int!
+  precioPorGramo: Int!
+  activo: Boolean!
+}
+
 type ItemPedido {
   producto: Producto!
   cantidad: Int!
@@ -124,6 +131,7 @@ input ProductoInput {
 type Query {
   productos(filtro: FiltroProductos, limite: Int, offset: Int): [Producto!]!
   producto(id: ID!): Producto
+  productoAdmin(id: ID!): ProductoAdmin! # ADMIN
   pedido(id: ID!): Pedido
   pedidos(mesaId: Int, estado: EstadoPedido, limite: Int, offset: Int): [Pedido!]! # BARISTA, MOZO, ADMIN
   resenas: [Resena!]!

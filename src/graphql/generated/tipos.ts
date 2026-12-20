@@ -3,6 +3,7 @@ import { ProductoConPrecio, Pedido as PedidoFila, PedidoItemFila, Mesa as MesaFi
 import { Contexto } from '../contexto';
 export type Maybe<T> = T | null;
 export type InputMaybe<T> = Maybe<T>;
+export type Omit<T, K extends keyof T> = Pick<T, Exclude<keyof T, K>>;
 export type RequireFields<T, K extends keyof T> = Omit<T, K> & { [P in K]-?: NonNullable<T[P]> };
 /** All built-in and custom scalars, mapped to their actual values */
 export type Scalars = {
@@ -168,6 +169,14 @@ export type Producto = {
   variedad?: Maybe<Variedad>;
 };
 
+export type ProductoAdmin = {
+  __typename?: 'ProductoAdmin';
+  activo: Scalars['Boolean']['output'];
+  precioBase: Scalars['Int']['output'];
+  precioPorGramo: Scalars['Int']['output'];
+  producto: Producto;
+};
+
 export type ProductoInput = {
   activo?: InputMaybe<Scalars['Boolean']['input']>;
   descripcion?: InputMaybe<Scalars['String']['input']>;
@@ -195,6 +204,7 @@ export type Query = {
   pedido?: Maybe<Pedido>;
   pedidos: Array<Pedido>;
   producto?: Maybe<Producto>;
+  productoAdmin: ProductoAdmin;
   productoMasVendido?: Maybe<ProductoMasVendido>;
   productos: Array<Producto>;
   reportePorOrigen: Array<ReporteOrigen>;
@@ -220,6 +230,11 @@ export type QueryPedidosArgs = {
 
 
 export type QueryProductoArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryProductoAdminArgs = {
   id: Scalars['ID']['input'];
 };
 
@@ -392,6 +407,7 @@ export type ResolversTypes = ResolversObject<{
   NuevoPedidoInput: NuevoPedidoInput;
   Pedido: ResolverTypeWrapper<PedidoFila>;
   Producto: ResolverTypeWrapper<ProductoConPrecio>;
+  ProductoAdmin: ResolverTypeWrapper<Omit<ProductoAdmin, 'producto'> & { producto: ResolversTypes['Producto'] }>;
   ProductoInput: ProductoInput;
   ProductoMasVendido: ResolverTypeWrapper<ProductoMasVendido>;
   Query: ResolverTypeWrapper<Record<PropertyKey, never>>;
@@ -422,6 +438,7 @@ export type ResolversParentTypes = ResolversObject<{
   NuevoPedidoInput: NuevoPedidoInput;
   Pedido: PedidoFila;
   Producto: ProductoConPrecio;
+  ProductoAdmin: Omit<ProductoAdmin, 'producto'> & { producto: ResolversParentTypes['Producto'] };
   ProductoInput: ProductoInput;
   ProductoMasVendido: ProductoMasVendido;
   Query: Record<PropertyKey, never>;
@@ -491,6 +508,13 @@ export type ProductoResolvers<ContextType = Contexto, ParentType extends Resolve
   variedad?: Resolver<Maybe<ResolversTypes['Variedad']>, ParentType, ContextType>;
 }>;
 
+export type ProductoAdminResolvers<ContextType = Contexto, ParentType extends ResolversParentTypes['ProductoAdmin'] = ResolversParentTypes['ProductoAdmin']> = ResolversObject<{
+  activo?: Resolver<ResolversTypes['Boolean'], ParentType, ContextType>;
+  precioBase?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  precioPorGramo?: Resolver<ResolversTypes['Int'], ParentType, ContextType>;
+  producto?: Resolver<ResolversTypes['Producto'], ParentType, ContextType>;
+}>;
+
 export type ProductoMasVendidoResolvers<ContextType = Contexto, ParentType extends ResolversParentTypes['ProductoMasVendido'] = ResolversParentTypes['ProductoMasVendido']> = ResolversObject<{
   id?: Resolver<ResolversTypes['ID'], ParentType, ContextType>;
   nombre?: Resolver<ResolversTypes['String'], ParentType, ContextType>;
@@ -504,6 +528,7 @@ export type QueryResolvers<ContextType = Contexto, ParentType extends ResolversP
   pedido?: Resolver<Maybe<ResolversTypes['Pedido']>, ParentType, ContextType, RequireFields<QueryPedidoArgs, 'id'>>;
   pedidos?: Resolver<Array<ResolversTypes['Pedido']>, ParentType, ContextType, Partial<QueryPedidosArgs>>;
   producto?: Resolver<Maybe<ResolversTypes['Producto']>, ParentType, ContextType, RequireFields<QueryProductoArgs, 'id'>>;
+  productoAdmin?: Resolver<ResolversTypes['ProductoAdmin'], ParentType, ContextType, RequireFields<QueryProductoAdminArgs, 'id'>>;
   productoMasVendido?: Resolver<Maybe<ResolversTypes['ProductoMasVendido']>, ParentType, ContextType>;
   productos?: Resolver<Array<ResolversTypes['Producto']>, ParentType, ContextType, Partial<QueryProductosArgs>>;
   reportePorOrigen?: Resolver<Array<ResolversTypes['ReporteOrigen']>, ParentType, ContextType, Partial<QueryReportePorOrigenArgs>>;
@@ -559,6 +584,7 @@ export type Resolvers<ContextType = Contexto> = ResolversObject<{
   Mutation?: MutationResolvers<ContextType>;
   Pedido?: PedidoResolvers<ContextType>;
   Producto?: ProductoResolvers<ContextType>;
+  ProductoAdmin?: ProductoAdminResolvers<ContextType>;
   ProductoMasVendido?: ProductoMasVendidoResolvers<ContextType>;
   Query?: QueryResolvers<ContextType>;
   ReporteOrigen?: ReporteOrigenResolvers<ContextType>;

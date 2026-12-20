@@ -102,7 +102,7 @@ export async function actualizar(id: Id, datos: DatosProductoEntrada): Promise<P
     `UPDATE productos
         SET nombre = $1, tipo = $2, variedad = $3, tamano = $4, gramos = $5,
             precio_base = $6, precio_por_gramo = $7, descripcion = $8, activo = $9
-      WHERE id = $10
+      WHERE id = $10 AND activo = true
       RETURNING *`,
     [
       datos.nombre,
@@ -126,10 +126,30 @@ export async function eliminar(id: Id): Promise<Producto | null> {
   if (idValido === null) return null;
 
   const { rows } = await db.query<Producto>(
-    'UPDATE productos SET activo = false WHERE id = $1 RETURNING *',
+    'UPDATE productos SET activo = false WHERE id = $1 AND activo = true RETURNING *',
     [idValido]
   );
   return rows[0] || null;
+}
+
+export class ProductoInvalido extends Error {}
+
+/** Valida el precio antes de escribir y conserva el formato de las operaciones REST. */
+export async function guardarConPrecio(datos: DatosProducto, id?: number): Promise<ProductoConPrecio | null> {
+  const precio = calcularPrecio(datos);
+  if (!Number.isInteger(precio) || precio < 0 || precio > 2_147_483_647) {
+    throw new ProductoInvalido('El precio final está fuera del rango permitido.');
+  }
+
+  try {
+    const producto = id === undefined ? await crear(datos) : await actualizar(id, datos);
+    return producto ? { ...producto, precio } : null;
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === '23505') {
+      throw new ProductoInvalido('Ya existe un producto con ese nombre.');
+    }
+    throw error;
+  }
 }
 
 /** Lista las variedades disponibles en el catálogo. */

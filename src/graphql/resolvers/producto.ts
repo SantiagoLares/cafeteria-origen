@@ -6,7 +6,7 @@ import type { Resolvers, TipoProducto as TipoGql } from '../generated/tipos';
 import { validar, validarPaginacion } from '../validacion';
 
 /** El esquema usa EXPRESO / FILTRADO / PASTELERIA; la base guarda espresso / filtrado / pasteleria. */
-const TIPO_A_DB: Record<TipoGql, TipoDb> = {
+export const TIPO_A_DB: Record<TipoGql, TipoDb> = {
   EXPRESO: 'espresso',
   FILTRADO: 'filtrado',
   PASTELERIA: 'pasteleria',
