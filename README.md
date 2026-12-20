@@ -231,3 +231,50 @@ El apunte es explícito: **se observa y se defiende, no se automatiza**.
 ## 7. Entregables del alumno
 
 Copiar el link del repositorio en [`Documento de Google Sheet`](https://docs.google.com/spreadsheets/d/1pDqMmQXn5BgECrv8xF_jXD2uE_Iyz9xq38HmnOxnvBU/edit?gid=0#gid=0)
+
+
+Herramienta de specs: OpenSpec (o la que haya elegido el grupo).
+Levantar: docker compose up -d --build, y el endpoint POST http://localhost:8080/graphql.
+Tests: npm test (sin Docker), npm run test:seguridad, npm run check:security.
+Esquema: src/graphql/schema.graphql y npm run codegen.
+Ejemplo:
+query Productos { productos(filtro: { origen: "Colombia", precioMax: 8000 }) { nombre precio } }
+
+## API GraphQL (TP Final)
+
+La API vive en `POST /graphql` (Apollo Server 4 sobre Express). Las especificaciones se escriben con **OpenSpec** en `openspec/changes/`.
+
+### Levantar
+    docker compose up -d --build
+Endpoint: http://localhost:8080/graphql. Sitio: http://localhost:8080.
+
+### Tests
+| Comando | Qué corre |
+|---|---|
+| `npm test` | Unitarios, resolvers e integración. No necesita Docker (PostgreSQL en memoria) |
+| `npm run test:seguridad` | Batería de seguridad, incluidas las fallas 25 a 32 |
+| `npm run check:security` | Revisión estática del código |
+| `npm run test:e2e` | Recorridos de punta a punta con Playwright |
+
+### Esquema
+El contrato está en `src/graphql/schema.graphql`. Después de editarlo: `npm run codegen`.
+
+### Ejemplos
+Consulta del catálogo:
+
+    query Productos {
+      productos(filtro: { origen: "Colombia", precioMax: 8000 }) { nombre tipo precio variedad { nombre } }
+    }
+
+Un producto por id:
+
+    query Producto { producto(id: "5") { nombre precio } }
+
+(Cada integrante agrega acá un ejemplo de sus operaciones.)
+
+### Documentación del TP
+- `SEGURIDAD-GRAPHQL.md`: reflexión de las fallas 25 a 32
+- `REST-VS-GRAPHQL.md`: qué se ganó y qué se perdió
+- `USO-DE-IA.md`: bitácora del uso de agentes
+- `docs/sesiones/`: sesiones exportadas del agente
+- Video: <PEGAR EL LINK>
