@@ -285,6 +285,123 @@ export function reglaCostoMaximo(costoMaximo = COSTO_MAXIMO): ValidationRule {
   });
 }
 
+export const PROFUNDIDAD_MAXIMA = 6;
+
+interface NivelSeleccion {
+  seleccion: SelectionSetNode;
+  profundidad: number;
+}
+
+/**
+ * Comprueba la profundidad de los campos de una operación.
+ * Los fragmentos no agregan niveles; sus campos sí.
+ */
+function superaProfundidad(
+  contexto: ValidationContext,
+  seleccion: SelectionSetNode,
+  maximo: number,
+): boolean {
+  const pendientes: NivelSeleccion[] = [
+    {
+      seleccion,
+      profundidad: 0,
+    },
+  ];
+
+  const fragmentosVisitados = new Set<string>();
+
+  while (pendientes.length > 0) {
+    const actual = pendientes.pop();
+
+    if (!actual) {
+      break;
+    }
+
+    for (const nodo of actual.seleccion.selections) {
+      if (nodo.kind === Kind.FIELD) {
+        const nombre = nodo.name.value;
+
+        // Conserva la introspección permitida en desarrollo.
+        // Su habilitación se controla por separado.
+        if (
+          actual.profundidad === 0 &&
+          (nombre === '__schema' || nombre === '__type')
+        ) {
+          continue;
+        }
+
+        const profundidad = actual.profundidad + 1;
+
+        if (profundidad > maximo) {
+          return true;
+        }
+
+        if (nodo.selectionSet) {
+          pendientes.push({
+            seleccion: nodo.selectionSet,
+            profundidad,
+          });
+        }
+      } else if (nodo.kind === Kind.INLINE_FRAGMENT) {
+        pendientes.push({
+          seleccion: nodo.selectionSet,
+          profundidad: actual.profundidad,
+        });
+      } else if (nodo.kind === Kind.FRAGMENT_SPREAD) {
+        const nombre = nodo.name.value;
+
+        const clave = `${nombre}:${actual.profundidad}`;
+
+        if (fragmentosVisitados.has(clave)) {
+          continue;
+        }
+
+        fragmentosVisitados.add(clave);
+
+        const fragmento = contexto.getFragment(nombre);
+
+        if (fragmento) {
+          pendientes.push({
+            seleccion: fragmento.selectionSet,
+            profundidad: actual.profundidad,
+          });
+        }
+      }
+    }
+  }
+
+  return false;
+}
+
+/** Falla 27: limita la profundidad antes de ejecutar resolvers. */
+export function reglaProfundidadMaxima(
+  maximo = PROFUNDIDAD_MAXIMA,
+): ValidationRule {
+  return (contexto) => ({
+    OperationDefinition(operacion) {
+      if (
+        superaProfundidad(
+          contexto,
+          operacion.selectionSet,
+          maximo,
+        )
+      ) {
+        contexto.reportError(
+          new GraphQLError(
+            `La consulta supera la profundidad máxima permitida de ${maximo} niveles.`,
+            {
+              nodes: operacion,
+              extensions: {
+                code: 'TOO_MANY_REQUESTS',
+              },
+            },
+          ),
+        );
+      }
+    },
+  });
+}
+
 /**
  * Reglas de validación que se aplican a cada operación antes de ejecutarla.
  * Cada integrante agrega la suya en su sección:
@@ -293,9 +410,10 @@ export function reglasDeValidacion(): ValidationRule[] {
   return [
     // Falla 26, abuso de alias (integrante 4)
 
-    // Falla 27, consultas profundas (integrante 3)
-
     // Falla 28, consultas costosas (integrante 2)
     reglaCostoMaximo(),
+
+    // Falla 27, consultas profundas (integrante 3)
+    reglaProfundidadMaxima(),
   ];
 }
