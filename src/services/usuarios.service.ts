@@ -92,11 +92,19 @@ export async function actualizar(id: number | string, cambios: Partial<Usuario>)
   return rows[0] || null;
 }
 
+export async function cambiarRol(id: number, rol: UsuarioSesion['rol']): Promise<UsuarioSesion | null> {
+  const { rows } = await db.query<UsuarioSesion>(
+    'UPDATE usuarios SET rol = $1 WHERE id = $2 RETURNING id, username, rol, nombre',
+    [rol, id]
+  );
+  return rows[0] ?? null;
+}
+
 /** Cambia la contraseña de un usuario (se guarda hasheada con bcrypt). */
-export async function cambiarPassword(id: number, nuevaPassword: string): Promise<Usuario | null> {
+export async function cambiarPassword(id: number, nuevaPassword: string): Promise<UsuarioSesion | null> {
   const hash = await hashearPassword(nuevaPassword);
-  const { rows } = await db.query<Usuario>(
-    'UPDATE usuarios SET password = $1 WHERE id = $2 RETURNING *',
+  const { rows } = await db.query<UsuarioSesion>(
+    'UPDATE usuarios SET password = $1 WHERE id = $2 RETURNING id, username, rol, nombre',
     [hash, id]
   );
   return rows[0] || null;
