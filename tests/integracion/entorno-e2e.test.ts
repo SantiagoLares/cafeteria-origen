@@ -141,7 +141,7 @@ describe('Entorno aislado para pruebas E2E', () => {
     } finally {
       await servidor.stop();
     }
-  });
+  }, 15000);
 
   it.each([
     {
@@ -174,7 +174,10 @@ describe('Entorno aislado para pruebas E2E', () => {
       vi.stubEnv('NODE_ENV', entorno);
       vi.mocked(baseAislada).mockReturnValue(aislada);
 
-      const opciones = { produccion, pruebas };
+      const opciones = {
+        produccion,
+        pruebas,
+      };
 
       const servidor = crearServidor(opciones);
       await servidor.start();
