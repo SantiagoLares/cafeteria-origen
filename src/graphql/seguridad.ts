@@ -11,20 +11,28 @@ const CODIGOS_PUBLICOS = new Set<string>([
   'BAD_REQUEST',
 ]);
 
+/** Frases como «Did you mean "cambiarRol"?» que GraphQL agrega a algunos errores. */
+const SUGERENCIA = /\s*Did you mean[^?]*\?/gi;
+
 /**
  * Último filtro de todo error antes de salir al cliente (fallas 21 y 22 del TP4).
  * Un error esperado conserva su mensaje y su código; uno inesperado se reemplaza
  * por un mensaje genérico, sin stack ni detalle de SQL. El detalle queda en el log.
+ * Con `ocultarSugerencias` (producción) también se quitan las sugerencias del
+ * esquema de los mensajes (falla 31).
  */
 export function formatearError(
   formateado: GraphQLFormattedError,
   original: unknown,
+  ocultarSugerencias = false,
 ): GraphQLFormattedError {
   const codigo = formateado.extensions?.code;
 
   if (typeof codigo === 'string' && CODIGOS_PUBLICOS.has(codigo)) {
     return {
-      message: formateado.message,
+      message: ocultarSugerencias
+        ? formateado.message.replace(SUGERENCIA, '')
+        : formateado.message,
       locations: formateado.locations,
       path: formateado.path,
       extensions: { code: codigo },

@@ -1,4 +1,5 @@
 import { ApolloServer } from '@apollo/server';
+import { ApolloServerPluginLandingPageDisabled } from '@apollo/server/plugin/disabled';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Contexto } from './contexto';
@@ -12,9 +13,6 @@ export interface OpcionesServidor {
 }
 
 export function crearServidor(opciones: OpcionesServidor): ApolloServer<Contexto> {
-  // `opciones.produccion` se usa en las fallas 25 y 31 (introspección y sugerencias).
-  void opciones;
-
   return new ApolloServer<Contexto>({
     typeDefs,
     resolvers,
@@ -22,7 +20,12 @@ export function crearServidor(opciones: OpcionesServidor): ApolloServer<Contexto
     csrfPrevention: true,
     // El stack trace nunca sale al cliente.
     includeStacktraceInErrorResponses: false,
+    // Falla 25: en producción no se puede descargar el esquema ni hay página de pruebas.
+    introspection: !opciones.produccion,
+    plugins: [ApolloServerPluginLandingPageDisabled()],
     validationRules: reglasDeValidacion(),
-    formatError: formatearError,
+    // Falla 31: en producción los mensajes no traen sugerencias del esquema.
+    formatError: (formateado, original) =>
+      formatearError(formateado, original, opciones.produccion),
   });
 }
