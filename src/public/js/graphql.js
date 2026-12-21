@@ -8,24 +8,48 @@
 (function () {
   'use strict';
 
-  function consultar(operacion, variables) {
-    return fetch('/graphql', {
+  const TOKEN_IMAGEN = 'query TokenImagen { yo { id rol } }';
+
+  async function consultar(operacion, variables) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (operacion === TOKEN_IMAGEN) headers['X-Request-CSRF-Token'] = '1';
+    const respuesta = await fetch('/graphql', {
       method: 'POST',
       credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify({ query: operacion, variables: variables || {} }),
-    })
-      .then(function (res) { return res.json(); })
-      .then(function (cuerpo) {
-        if (cuerpo.errors && cuerpo.errors.length) {
-          var error = new Error(cuerpo.errors[0].message);
-          error.codigo = cuerpo.errors[0].extensions && cuerpo.errors[0].extensions.code;
-          throw error;
-        }
-        return cuerpo.data;
-      });
+    });
+    const cuerpo = await respuesta.json();
+    if (cuerpo.errors && cuerpo.errors.length) {
+      const error = new Error(cuerpo.errors[0].message);
+      error.codigo = cuerpo.errors[0].extensions?.code;
+      throw error;
+    }
+    if (operacion === TOKEN_IMAGEN) {
+      const token = respuesta.headers.get('X-CSRF-Token');
+      if (!respuesta.ok || cuerpo.data?.yo?.rol !== 'ADMIN' || !token) {
+        throw new Error('No se pudo validar la solicitud.');
+      }
+      return token;
+    }
+    return cuerpo.data;
+  }
+
+  async function subirImagen(nombre, contenidoBase64, sesionVigente) {
+    const token = await window.Origen.consultar(TOKEN_IMAGEN, {});
+    if (!sesionVigente()) throw new Error('La sesión cambió.');
+    const respuesta = await fetch('/api/admin/imagenes', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token },
+      body: JSON.stringify({ nombre, contenidoBase64 }),
+    });
+    const datos = await respuesta.json();
+    if (!respuesta.ok) throw new Error(datos.error || 'No se pudo subir el archivo.');
+    return datos;
   }
 
   window.Origen = window.Origen || {};
   window.Origen.consultar = consultar;
+  window.Origen.subirImagen = subirImagen;
 })();

@@ -125,3 +125,79 @@ Se utilizó ChatGPT como asistente de programación, debido a que la extensión 
 El integrante ejecutó los comandos, verificó los resultados de las pruebas, revisó los cambios y realizó los commits desde su instalación local.
 
 El PR de las especificaciones fue integrado por el propio integrante, sin revisión de otro compañero en ese momento. No se atribuye una aprobación externa inexistente.
+
+## Entradas del integrante 5 — Juan Ramírez
+
+### Entrada 12: propuesta de migración del diagnóstico a GraphQL
+
+- **Integrante:** 5.
+- **Qué se le pidió al agente (Codex):** analizar el repositorio y preparar un plan de migración del módulo administrativo.
+- **Qué devolvió:** un análisis de las operaciones pendientes que incluía la posibilidad de migrar la funcionalidad de diagnóstico a GraphQL.
+- **Qué estaba mal o era inseguro:** conservar el diagnóstico podía mantener una superficie innecesaria de exposición de información interna del servidor.
+- **Cómo se detectó:** mediante la revisión del análisis y su comparación con la consigna, antes de implementar.
+- **Cómo se corrigió:** se especificó la eliminación del diagnóstico, tanto del panel como del servidor, sin crear una operación GraphQL equivalente.
+- **Commits:** `b08a46d`, `17bcd13` y `13cfd9c`.
+
+### Entrada 13: política de contraseñas insuficientemente definida
+
+- **Integrante:** 5.
+- **Qué se le pidió al agente:** elaborar las especificaciones OpenSpec de administración.
+- **Qué devolvió:** una propuesta que permitía contraseñas de entre 1 y 72 bytes.
+- **Qué estaba mal o era inseguro:** permitía contraseñas demasiado cortas y no diferenciaba adecuadamente la cantidad de caracteres de la cantidad de bytes utilizados por bcrypt.
+- **Cómo se detectó:** durante la revisión humana de la especificación, antes de escribir los tests.
+- **Cómo se corrigió:** se estableció un mínimo de 8 caracteres, un máximo de 72 bytes UTF-8 y el rechazo de contraseñas compuestas únicamente por espacios. Se incorporaron pruebas con caracteres Unicode y se verificó que no se modificara el valor literal de la contraseña.
+- **Commits:** `b08a46d`, `6031106` y `e710168`.
+
+### Entrada 14: navegación incorrecta en una prueba E2E
+
+- **Integrante:** 5.
+- **Qué se le pidió al agente:** preparar las pruebas Playwright y migrar el panel administrativo a GraphQL.
+- **Qué devolvió:** las pruebas del panel y una implementación que separaba la gestión de usuarios de la configuración de la cuenta personal.
+- **Qué estaba mal:** la prueba de limpieza de datos al cerrar sesión intentaba completar el campo de contraseña sin navegar previamente a la pestaña Cuenta.
+- **Cómo se detectó:** al ejecutar Playwright, 19 de los 20 casos pasaron y el restante falló por timeout al buscar el campo.
+- **Cómo se corrigió:** se agregó manualmente la navegación a la pestaña correspondiente, sin eliminar ni modificar las aserciones de seguridad. Los 20 casos administrativos quedaron en verde.
+- **Commit:** `8afbef0`.
+
+### Entrada 15: manejo incompleto del límite HTTP (falla 32)
+
+- **Integrante:** 5.
+- **Qué se le pidió al agente:** analizar y completar la protección contra cuerpos HTTP excesivamente grandes en GraphQL.
+- **Qué devolvió:** un análisis que confirmó la existencia de un parser limitado a 100 KB, pero identificó la falta de pruebas HTTP específicas y de un tratamiento uniforme de sus errores.
+- **Qué estaba mal o era inseguro:** limitar el tamaño no era suficiente para garantizar respuestas seguras. Los errores del parser podían presentar un formato diferente al contrato GraphQL y registrar información innecesaria del cuerpo recibido.
+- **Cómo se detectó:** mediante los casos de Supertest de `tests/integracion/body-http.test.ts`, que comprobaron los límites en bytes, los códigos HTTP, la ausencia de escrituras y la no exposición de información.
+- **Cómo se corrigió:** se conservó el límite de 102400 bytes y se completó el manejo de errores HTTP 400 y 413 antes de Apollo, evitando la exposición del cuerpo y detalles internos. Se incorporaron estas pruebas a la batería de seguridad.
+- **Commits:** `17b513b`, `9b18769` y `13cfd9c`.
+
+### Entrada 16: error en la selección automática de pruebas de seguridad
+
+- **Integrante:** 5.
+- **Qué se le pidió al agente:** verificar que el comando `test:seguridad` incluyera las pruebas migradas del TP4 y las correspondientes a las fallas 25 a 32.
+- **Qué devolvió:** una prueba que utilizaba el comando `vitest list` con salida JSON para inspeccionar los archivos seleccionados.
+- **Qué estaba mal:** la ubicación del argumento `--json` provocaba que Vitest interpretara el siguiente directorio como destino de salida, generando un error EISDIR.
+- **Cómo se detectó:** durante la ejecución local de `tests/seguridad/seleccion.test.ts`.
+- **Cómo se corrigió:** se desplazó manualmente `--json` al final de los argumentos. La prueba pasó a fallar por el motivo esperado: faltaban archivos en la selección de seguridad. Posteriormente se corrigió el script de `package.json` y la prueba quedó en verde.
+- **Commits:** `9b18769` y `13cfd9c`.
+
+### Entrada 17: reutilización de un volumen PostgreSQL desactualizado
+
+- **Integrante:** 5.
+- **Qué se le pidió al asistente (ChatGPT):** adaptar y verificar la ejecución del proyecto final mediante Docker.
+- **Qué devolvió:** una propuesta de Dockerfile con instalación reproducible, dependencias necesarias para las pruebas, soporte para ping y ejecución sin privilegios de root.
+- **Qué requería revisión:** aunque ambos contenedores estaban saludables, PostgreSQL reutilizaba el volumen del TP4, cuyo esquema no contenía la tabla mesas.
+- **Cómo se detectó:** mediante los logs de la aplicación, la inspección de las tablas existentes y los mensajes de inicialización de PostgreSQL.
+- **Cómo se corrigió:** se reinicializó el volumen local de desarrollo, cuyos datos podían descartarse. Se verificaron las seis tablas, la carga inicial, la consulta GraphQL real y los privilegios del usuario de base de datos. Se documentó la advertencia sobre pérdida de datos en el README.
+- **Commit de infraestructura:** `e9a31de`.
+
+### Herramientas utilizadas y revisión humana
+
+Se utilizaron Codex mediante la extensión de Visual Studio Code y ChatGPT como asistente para revisar especificaciones, interpretar resultados, analizar diferencias y preparar comandos.
+
+El integrante ejecutó las pruebas localmente, revisó los cambios, realizó correcciones manuales y gestionó los commits y pull requests.
+
+Los ciclos TDD del backend se agruparon en cinco bloques funcionales: usuarios, cuentas, reportes, conexión y productos. Cada bloque mantuvo commits separados de pruebas en rojo e implementación en verde. Esta agrupación difiere del plan original, que proponía un ciclo independiente por operación.
+
+La especificación administrativa fue integrada mediante el PR 20 antes de comenzar su implementación. La especificación de integración final se implementó localmente antes de su aprobación formal, dejando dicha revisión pendiente para el PR final.
+
+La invalidación de sesiones activas después de modificar un rol quedó pendiente de coordinación con el módulo de sesión.
+
+Las verificaciones finales incluyeron 444 pruebas funcionales, 487 pruebas de seguridad, 22 recorridos E2E, 38 controles críticos del checklist y una prueba de privilegios sobre PostgreSQL real. Las suites funcionales y de seguridad comparten casos.

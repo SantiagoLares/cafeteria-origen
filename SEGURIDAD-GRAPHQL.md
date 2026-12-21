@@ -255,4 +255,96 @@ Resultado:
 **Qué cambiaría en un proyecto real.** Quitar las sugerencias dificulta el reconocimiento, pero no reemplaza el control de acceso: la protección de verdad es que cada resolver exija el rol. Además usaría una opción nativa del servidor, si la versión la ofrece, en lugar de filtrar el texto del mensaje con una expresión regular, que es frágil si cambia el idioma o el formato del mensaje.
 
 ## Falla 32: tamaño de petición sin límite
-**Responsable:** integrante 5 (completar). El límite de 100 KB ya está puesto en `app.ts` al montar `/graphql`; falta su test y su reflexión.
+
+**Responsable:** integrante 5 — Juan Ramírez.
+
+**Qué es.** Una petición GraphQL puede contener un documento de gran tamaño, variables extensas o contenido JSON innecesario. Sin un límite en el cuerpo HTTP, el servidor puede consumir demasiada memoria y recursos durante el procesamiento de la petición, incluso antes de aplicar los controles de profundidad, costo y alias.
+
+**Cómo se observó.** Durante la revisión inicial se comprobó que `src/app.ts` ya establecía un límite de 100 KB para `/graphql`. Sin embargo, faltaban pruebas específicas que demostraran su funcionamiento y el tratamiento seguro de los errores del parser.
+
+Mediante Supertest, sobre una instancia aislada de la aplicación, se verificaron los siguientes casos:
+
+| Tamaño del cuerpo HTTP | Comportamiento esperado |
+|---|---|
+| 102399 bytes | Petición admitida |
+| 102400 bytes | Petición admitida |
+| 102401 bytes | HTTP 413, sin ejecutar el resolver |
+| Cuerpo considerablemente superior al límite | HTTP 413, sin ejecutar el resolver |
+| JSON malformado | HTTP 400 |
+
+Durante la fase roja se detectaron deficiencias en el formato de los errores y en la protección de la información registrada en los logs.
+
+**Cómo se corrigió.** Se mantuvo el límite de 100 KiB (102400 bytes) en el parser JSON de `/graphql` y se completó el tratamiento de errores en los middlewares de Express, antes de que la petición llegue a Apollo Server.
+
+Las peticiones rechazadas devuelven errores con código `BAD_REQUEST`, sin exponer el cuerpo recibido, información privada ni detalles internos del servidor.
+
+Se verificó que las peticiones rechazadas no ejecutaran los resolvers ni produjeran modificaciones en la base de datos.
+
+El límite de GraphQL es independiente del utilizado para la subida de imágenes mediante REST.
+
+**Qué tests la cubren.** `tests/integracion/body-http.test.ts`: seis pruebas aprobadas, incorporadas a la batería `npm run test:seguridad`.
+
+**Evidencia TDD.**
+
+- Especificación: `17b513b`.
+- Rojo: `9b18769`.
+- Verde: `13cfd9c`.
+
+**Qué cambiaría en un proyecto real.** Aplicaría también límites de tamaño en el proxy inverso, restricciones de frecuencia, tiempos máximos de procesamiento y monitoreo del consumo de recursos. Mantendría límites independientes según el tipo de operación y evitaría registrar cuerpos completos de peticiones que pudieran contener credenciales.
+
+El límite del cuerpo HTTP complementa los controles de profundidad, costo, alias y batching, pero no los reemplaza.
+
+## Conservación de las correcciones de seguridad del TP4
+
+Durante la integración final se retiraron los endpoints REST sustituidos por GraphQL. Las pruebas anteriores fueron revisadas para conservar sus garantías funcionales y de seguridad mediante los nuevos puntos de entrada.
+
+| Archivo anterior | Cobertura equivalente |
+|---|---|
+| `tests/auth.test.ts` | `tests/resolvers/sesion.test.ts` y `tests/integracion/sesion-http.test.ts` |
+| `tests/productos.test.ts` | `tests/resolvers/catalogo.test.ts` y `tests/resolvers/admin-productos.test.ts` |
+| `tests/pedidos.test.ts` | `tests/resolvers/pedidos.test.ts`, `tests/resolvers/cola.test.ts` y pruebas E2E de pedidos |
+| `tests/reportes.test.ts` | `tests/resolvers/admin-reportes.test.ts` y `tests/integracion/retiro-rest.test.ts` |
+| `tests/seguridad-login.test.ts` | Pruebas de sesión, alias, errores y garantías del TP4 |
+| `tests/seguridad-fuerza-bruta.test.ts` | `tests/seguridad/alias-login.test.ts`, `tests/unit/limite-intentos.test.ts` y `tests/seguridad/garantias-tp4.test.ts` |
+| `tests/seguridad.test.ts` | Pruebas de seguridad, integración, resolvers administrativos y pruebas unitarias |
+
+Se incorporaron pruebas adicionales en `tests/seguridad/entradas-tp4.test.ts` para cubrir casos de entradas maliciosas cuya equivalencia requería comprobaciones adicionales.
+
+El archivo `tests/seguridad.test.ts` se conservó para verificar los privilegios del usuario de PostgreSQL real mediante `npm run test:privilegios`.
+
+Las respuestas HTTP 404 de los endpoints retirados demuestran su eliminación, pero no sustituyen las comprobaciones de autorización, validación, inyección SQL ni las demás garantías de seguridad de las operaciones migradas.
+
+También se actualizó `scripts/check-security.ts` para inspeccionar las ubicaciones actuales de las protecciones y se verificó la selección efectiva de pruebas de `npm run test:seguridad`.
+
+### Controles administrativos
+
+- Autorización mediante roles y protección de campos sensibles.
+- Prohibición de modificar el rol de la propia cuenta.
+- Consultas SQL parametrizadas y validación mediante Zod.
+- Contraseñas almacenadas mediante bcrypt.
+- Prueba de conexión limitada a hosts permitidos, sin ejecución mediante shell.
+- Eliminación del endpoint de diagnóstico, sin equivalente GraphQL.
+- Renderizado seguro de datos y mensajes mediante `textContent`.
+- Subida de imágenes con autenticación, autorización, CSRF, validación de contenido y límites de tamaño.
+- Ejecución del contenedor de aplicación sin privilegios de root.
+
+### Resultados finales
+
+| Verificación | Resultado |
+|---|---|
+| Pruebas funcionales | 444/444 |
+| Pruebas de seguridad | 487/487 |
+| Controles críticos del checklist | 38/38 |
+| Pruebas E2E | 22/22 |
+| Privilegios de PostgreSQL real | 1/1 |
+| TypeScript | Sin errores |
+
+Las suites funcionales y de seguridad comparten casos. Sus cantidades no representan pruebas independientes acumulables.
+
+### Limitaciones y mejoras pendientes
+
+- Incorporar la comprobación adicional de las cabeceras Origin o Referer (`CSRF-03`).
+- Sustituir las credenciales triviales de desarrollo en ambientes productivos (`AUTH-13`).
+- Coordinar la invalidación o actualización de sesiones activas cuando se modifica el rol de un usuario. Una sesión previamente emitida podría conservar los permisos anteriores hasta su invalidación o expiración.
+
+La última limitación requiere coordinación con el módulo de sesión y no se considera resuelta por las pruebas de cambio de rol existentes.

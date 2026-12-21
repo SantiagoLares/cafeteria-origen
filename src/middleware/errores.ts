@@ -4,7 +4,6 @@
  * Corrección:
  * - No se exponen mensajes internos del servidor.
  * - No se envían stack traces al cliente.
- * - Los detalles completos se registran en el servidor.
  * - Las respuestas de error utilizan mensajes controlados.
  */
 
@@ -28,14 +27,12 @@ export function manejadorErrores(
   res: Response,
   next: NextFunction,
 ): void {
-  
-  console.error('[error]', err);
-
   const status =
     err.status && err.status >= 400 && err.status < 600
       ? err.status
       : 500;
 
+  if (status >= 500) console.error('[error] Fallo interno HTTP');
   res.status(status).json({
     error:
       status >= 500

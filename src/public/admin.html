@@ -58,6 +58,7 @@
         </div>
       </div>
 
+      <p id="panel-feedback" class="form-feedback" role="status"></p>
       <nav class="tabs" id="tabs">
         <button class="tab is-active" data-vista="resumen">Resumen</button>
         <button class="tab" data-vista="pedidos">Pedidos</button>
@@ -65,6 +66,7 @@
         <button class="tab" data-vista="reportes">Reportes</button>
         <button class="tab" data-vista="usuarios">Usuarios</button>
         <button class="tab" data-vista="herramientas">Herramientas</button>
+        <button class="tab" data-vista="cuenta">Mi cuenta</button>
       </nav>
 
       <!-- ---------- RESUMEN ---------- -->
@@ -125,6 +127,8 @@
           <div class="card">
             <h3>Catálogo</h3>
             <div class="table-wrap"><table id="tabla-productos"></table></div>
+            <div id="paginas-productos" class="form-actions"></div>
+            <p id="catalogo-feedback" class="form-feedback" role="status"></p>
           </div>
 
           <div class="card">
@@ -135,9 +139,9 @@
               <div class="grid-2">
                 <label class="field"><span>Tipo</span>
                   <select id="p-tipo">
-                    <option value="espresso">Espresso</option>
-                    <option value="filtrado">Filtrado</option>
-                    <option value="pasteleria">Pastelería</option>
+                    <option value="EXPRESO">Espresso</option>
+                    <option value="FILTRADO">Filtrado</option>
+                    <option value="PASTELERIA">Pastelería</option>
                   </select>
                 </label>
                 <label class="field"><span>Origen</span>
@@ -167,7 +171,7 @@
                 <button type="submit" class="btn btn-primary">Guardar producto</button>
                 <button type="button" class="btn btn-ghost" id="btn-limpiar-producto">Limpiar</button>
               </div>
-              <p class="form-feedback" id="producto-feedback"></p>
+              <p class="form-feedback" id="producto-feedback" role="status"></p>
             </form>
 
             <h3 class="mt">Subir imagen (logo / foto del menú)</h3>
@@ -184,16 +188,28 @@
       <div class="tab-panel" data-panel="reportes">
         <div class="kpi-grid" id="kpis-reportes"></div>
         <div class="card">
-          <h3>Ventas por origen</h3>
-          <div class="inline-form">
+          <h3>Facturación por origen</h3>
+          <form class="inline-form" id="form-origenes">
+            <label class="field"><span>Desde</span><input type="date" id="reporte-desde"></label>
+            <label class="field"><span>Hasta</span><input type="date" id="reporte-hasta"></label>
+            <button type="submit" class="btn btn-primary">Aplicar fechas</button>
+          </form>
+          <p class="muted small">Días completos de Buenos Aires. Incluye pedidos cancelados.</p>
+          <div class="table-wrap"><table id="tabla-origenes"></table></div>
+          <p class="form-feedback" id="origenes-feedback" role="status"></p>
+        </div>
+        <div class="card mt">
+          <h3>Ventas por producto sin filtro de fechas</h3>
+          <form class="inline-form" id="form-ventas">
             <label class="field">
               <span>Origen</span>
               <input type="text" id="reporte-variedad" placeholder="Brasil">
             </label>
-            <button class="btn btn-primary" id="btn-reporte-variedad">Consultar</button>
-          </div>
+            <button type="submit" class="btn btn-primary" id="btn-reporte-variedad">Consultar</button>
+          </form>
           <div class="table-wrap"><table id="tabla-ventas"></table></div>
-          <p class="form-feedback" id="reporte-feedback"></p>
+          <div id="paginas-ventas" class="form-actions"></div>
+          <p class="form-feedback" id="reporte-feedback" role="status"></p>
         </div>
       </div>
 
@@ -202,39 +218,35 @@
         <div class="card">
           <h3>Usuarios del sistema</h3>
           <div class="table-wrap"><table id="tabla-usuarios"></table></div>
+          <div id="paginas-usuarios" class="form-actions"></div>
+          <p class="form-feedback" id="usuarios-feedback" role="status"></p>
         </div>
+      </div>
+
+      <div class="tab-panel" data-panel="cuenta">
         <div class="card">
           <h3>Cambiar mi contraseña</h3>
           <form id="form-password" novalidate>
-            <label class="field"><span>Nueva contraseña</span><input type="password" id="nueva-password" required></label>
+            <label class="field"><span>Nueva contraseña</span><input type="password" id="nueva-password" autocomplete="new-password" required></label>
+            <p class="muted small">Mínimo 8 caracteres y máximo 72 bytes UTF-8.</p>
             <button type="submit" class="btn btn-primary">Actualizar contraseña</button>
-            <p class="form-feedback" id="password-feedback"></p>
+            <p class="form-feedback" id="password-feedback" role="status"></p>
           </form>
         </div>
       </div>
 
       <!-- ---------- HERRAMIENTAS ---------- -->
       <div class="tab-panel" data-panel="herramientas">
-        <div class="two-col">
-          <div class="card">
-            <h3>Probar conexión con el proveedor</h3>
-            <p class="muted small">Verifica si el servidor de origen responde. Útil
-              cuando el proveedor cambia de servidor.</p>
-            <form id="form-conexion" novalidate>
-              <label class="field"><span>Servidor del proveedor</span>
-                <input type="text" id="conexion-host" placeholder="proveedor.origen.com">
-              </label>
-              <button type="submit" class="btn btn-primary">Probar conexión</button>
-            </form>
-            <pre class="output" id="salida-conexion"></pre>
-          </div>
-
-          <div class="card">
-            <h3>Diagnóstico del servidor</h3>
-            <p class="muted small">Muestra el estado interno del servidor.</p>
-            <button class="btn btn-ghost" id="btn-diagnostico">Ver diagnóstico</button>
-            <pre class="output" id="salida-diagnostico"></pre>
-          </div>
+        <div class="card">
+          <h3>Probar conexión local</h3>
+          <p class="muted small">Se admite localhost o 127.0.0.1.</p>
+          <form id="form-conexion">
+            <label class="field"><span>Servidor</span>
+              <input type="text" id="conexion-host" placeholder="localhost" required>
+            </label>
+            <button type="submit" class="btn btn-primary">Probar conexión</button>
+          </form>
+          <pre class="output" id="salida-conexion" role="status"></pre>
         </div>
       </div>
 
