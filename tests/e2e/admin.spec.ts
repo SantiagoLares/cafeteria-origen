@@ -68,7 +68,7 @@ async function abrir(page: Page, cuenta: Cuenta = 'admin') {
   page.on('request', req => {
     const ruta = new URL(req.url()).pathname;
     if (ruta === '/graphql') peticiones.push(req.postDataJSON());
-    if (ruta.startsWith('/api/') && !['/api/csrf-token', '/api/admin/subir-archivo'].includes(ruta)) {
+    if (ruta.startsWith('/api/') && !(ruta === '/api/admin/imagenes' && req.method() === 'POST')) {
       rest.push(ruta);
     }
   });
@@ -433,19 +433,37 @@ test('CA-25: la sesión del panel sirve para reseñas y al salir deja de autoriz
   await expect(sitio.locator('#form-login')).toBeVisible();
 });
 
-test('CA-25: la subida mantiene su excepción REST con token CSRF sin escribir archivos', async ({ page }) => {
-  await abrir(page);
+test('CA-25 y CA-11: la subida mantiene su excepción REST con token CSRF sin escribir archivos', async ({ page }) => {
+  const verificar = await abrir(page);
   await pestaña(page, 'productos');
-  await page.route('**/api/admin/subir-archivo', ruta =>
+  const destino = /\/api\/admin\/(?:imagenes|subir-archivo)(?:\?.*)?$/;
+  const documentos: string[] = [];
+  const tokens: string[] = [];
+  page.on('response', respuesta => {
+    const req = respuesta.request();
+    if (new URL(req.url()).pathname !== '/graphql') return;
+    documentos.push(req.postData() ?? '');
+    if (req.method() === 'POST' && req.headers()['x-request-csrf-token'] === '1'
+      && /\byo\b/.test(req.postDataJSON().query)) {
+      tokens.push(respuesta.headers()['x-csrf-token']);
+    }
+  });
+  await page.route(destino, ruta =>
     ruta.fulfill({ json: { url: '/uploads/prueba.png' } }));
   await page.locator('#archivo-subida').setInputFiles({
     name: 'prueba.png', mimeType: 'image/png', buffer: Buffer.from('89504e470d0a1a0a', 'hex'),
   });
-  const captura = page.waitForRequest('**/api/admin/subir-archivo');
+  const captura = page.waitForRequest(destino);
   await page.locator('#form-upload button').click();
   const subida = await captura;
   expect(subida.method()).toBe('POST');
   expect(subida.headers()['x-csrf-token']).toBeTruthy();
   expect(subida.postDataJSON()).toMatchObject({ nombre: 'prueba.png', contenidoBase64: 'iVBORw0KGgo=' });
   await expect(page.locator('#upload-feedback')).toContainText('/uploads/prueba.png');
+  expect(new URL(subida.url()).pathname).toBe('/api/admin/imagenes');
+  expect(new URL(subida.url()).search).toBe('');
+  expect(tokens).toHaveLength(1);
+  expect(tokens[0] === subida.headers()['x-csrf-token']).toBe(true);
+  expect(documentos.join('')).not.toMatch(/prueba\.png|contenidoBase64|iVBORw0KGgo/);
+  await verificar();
 });
