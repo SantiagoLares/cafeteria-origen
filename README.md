@@ -259,6 +259,178 @@ Endpoint: http://localhost:8080/graphql. Sitio: http://localhost:8080.
 ### Esquema
 El contrato está en `src/graphql/schema.graphql`. Después de editarlo: `npm run codegen`.
 
+Esquema final (copia de `src/graphql/schema.graphql`; ese archivo es la única fuente de verdad):
+
+```graphql
+enum TipoProducto { EXPRESO FILTRADO PASTELERIA }
+enum EstadoPedido { PENDIENTE EN_PREPARACION LISTO ENTREGADO CANCELADO }
+enum Rol { ADMIN BARISTA MOZO CLIENTE }
+
+type Variedad {
+  nombre: String!
+  descripcion: String!
+}
+
+type Producto {
+  id: ID!
+  tipo: TipoProducto!
+  nombre: String!
+  descripcion: String
+  tamanio: String
+  gramosCafe: Int
+  variedad: Variedad
+  precio: Int! # resultado de calcularPrecio(), en pesos
+}
+
+type ProductoAdmin {
+  producto: Producto!
+  precioBase: Int!
+  precioPorGramo: Int!
+  activo: Boolean!
+}
+
+type ItemPedido {
+  producto: Producto!
+  cantidad: Int!
+  subtotal: Int!
+}
+
+type Mesa {
+  id: ID!
+  numero: Int!
+  pedidos(estado: EstadoPedido, limite: Int, offset: Int): [Pedido!]!
+}
+
+type Pedido {
+  id: ID!
+  mesa: Mesa # null = para retirar en la barra
+  estado: EstadoPedido!
+  items: [ItemPedido!]!
+  total: Int!
+  creadoEn: String! # ISO 8601
+}
+
+type Resena {
+  id: ID!
+  autor: String!
+  texto: String!
+  puntaje: Int!
+  creadaEn: String!
+}
+
+type Usuario {
+  id: ID!
+  usuario: String!
+  rol: Rol!
+  nombre: String # ADMIN
+}
+
+type Facturacion {
+  facturado: Int!
+  pedidos: Int!
+}
+
+type CantidadVendidaPorTipo {
+  tipo: TipoProducto!
+  unidades: Int!
+}
+
+type ProductoMasVendido {
+  id: ID!
+  nombre: String!
+  tipo: TipoProducto!
+  unidades: Int!
+}
+
+type TicketPromedio {
+  promedio: Float!
+}
+
+type VentaPorVariedad {
+  origen: String!
+  nombre: String!
+  unidades: Int!
+  total: Int!
+}
+
+type ReporteOrigen {
+  origen: String!
+  unidades: Int!
+  facturado: Int!
+}
+
+input FiltroProductos {
+  tipo: TipoProducto
+  origen: String
+  texto: String
+  precioMax: Int
+}
+
+input ItemPedidoInput {
+  productoId: ID!
+  cantidad: Int!
+}
+
+input NuevoPedidoInput {
+  mesaId: Int
+  items: [ItemPedidoInput!]!
+}
+
+# Lo que usa el panel de administración para crear y editar productos.
+input ProductoInput {
+  nombre: String!
+  tipo: TipoProducto!
+  origen: String
+  tamanio: String
+  gramosCafe: Int
+  precioBase: Int!
+  precioPorGramo: Int!
+  descripcion: String
+  activo: Boolean
+}
+
+type Query {
+  productos(filtro: FiltroProductos, limite: Int, offset: Int): [Producto!]!
+  producto(id: ID!): Producto
+  productoAdmin(id: ID!): ProductoAdmin! # ADMIN
+  pedido(id: ID!): Pedido
+  pedidos(mesaId: Int, estado: EstadoPedido, limite: Int, offset: Int): [Pedido!]! # BARISTA, MOZO, ADMIN
+  resenas: [Resena!]!
+  reportePorOrigen(desde: String, hasta: String): [ReporteOrigen!]! # ADMIN
+  usuarios(limite: Int, offset: Int): [Usuario!]! # ADMIN
+  yo: Usuario
+  facturacion: Facturacion! # ADMIN
+  cantidadVendidaPorTipo: [CantidadVendidaPorTipo!]! # ADMIN
+  productoMasVendido: ProductoMasVendido # ADMIN
+  ticketPromedio: TicketPromedio! # ADMIN
+  ventasPorVariedad(origen: String!, limite: Int, offset: Int): [VentaPorVariedad!]! # ADMIN
+}
+
+type Mutation {
+  login(usuario: String!, contrasena: String!): Usuario!
+  logout: Boolean!
+  crearPedido(input: NuevoPedidoInput!): Pedido!
+  cambiarEstadoPedido(id: ID!, estado: EstadoPedido!): Pedido! # BARISTA, ADMIN
+  crearResena(texto: String!, puntaje: Int!): Resena! # usuario logueado
+  eliminarResena(id: ID!): Boolean! # ADMIN
+  cambiarRol(usuarioId: ID!, rol: Rol!): Usuario! # ADMIN
+  cambiarContrasena(nueva: String!): Boolean! # usuario logueado
+  probarConexion(host: String!): Boolean! # ADMIN
+  crearProducto(input: ProductoInput!): Producto! # ADMIN
+  actualizarProducto(id: ID!, input: ProductoInput!): Producto! # ADMIN
+  eliminarProducto(id: ID!): Boolean! # ADMIN
+}
+```
+
+Con `NODE_ENV=test` y la base aislada de los E2E se agrega `src/graphql/schema.test.graphql`, que no está en el esquema de producción:
+
+```graphql
+extend type Mutation {
+  resetear: Boolean!
+  sembrar: Boolean!
+}
+```
+
 ### Ejemplos
 Consulta del catálogo:
 

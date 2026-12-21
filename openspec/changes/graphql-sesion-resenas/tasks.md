@@ -20,4 +20,4 @@ Cada tarea nombra el test que la cubre. Orden: spec, test en rojo, feat en verde
 
 ## 4. Documentación
 - [x] 4.1 Ejemplos de `login`, `logout`, `yo`, `resenas`, `crearResena` y `eliminarResena` en el README.
-- [ ] 4.2 Justificar en el PR el reemplazo de `tests/auth.test.ts` por los tests de GraphQL.
+- [x] 4.2 Justificar en el PR el reemplazo de `tests/auth.test.ts` por los tests de GraphQL.
