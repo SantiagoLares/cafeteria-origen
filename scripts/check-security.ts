@@ -36,6 +36,7 @@ interface Control {
   /** Archivos o carpetas (relativos a la raíz del proyecto) a revisar. */
   archivos: string[];
   patron: RegExp;
+  requisitos?: Record<string, RegExp[]>;
   /** Si el archivo coincide con esta expresión, se saltea. */
   excepcion?: RegExp;
   critico: boolean;
@@ -97,6 +98,8 @@ function buscarEnArchivo(
     fs.readFileSync(rutaAbsoluta, 'utf8'),
   );
 
+  if (rutaAbsoluta.endsWith('.graphql')) texto = texto.replace(/#[^\n]*/g, '');
+
   const archivo = path
     .relative(RAIZ, rutaAbsoluta)
     .split(path.sep)
@@ -132,6 +135,14 @@ function buscarEnArchivo(
 }
 
 /* ============================== controles ============================== */
+
+// Cada operación sensible debe autorizar antes de evaluar entradas o consultar servicios.
+function autorizaciones(...campos: string[]): RegExp[] {
+  return campos.map(campo => new RegExp(
+    '\\b' + campo + '\\s*:\\s*(?:async\\s*)?\\([^)]*\\)\\s*=>\\s*\\{\\s*' +
+    '(?:const admin = )?exigirRol\\(ctx,\\s*[\\x27"]admin[\\x27"]\\)',
+  ));
+}
 
 const CONTROLES: Control[] = [
   // -------------------------------------------------------------------------
@@ -240,8 +251,8 @@ const CONTROLES: Control[] = [
     detalle:
       'El texto de las reseñas debe tener límite de longitud y control de formato antes de guardarlo.',
     tipo: 'presente',
-    archivos: ['src/routes/comentarios.routes.ts', 'src/services/comentarios.service.ts'],
-    patron: /longitud|maxlength|\.length|trim\s*\(|sanitiz|escap/i,
+    archivos: ['src/graphql/resolvers/resena.ts'],
+    patron: /\.max\(500\b/,
     critico: false,
   },
 
@@ -251,12 +262,18 @@ const CONTROLES: Control[] = [
   {
     id: 'CSRF-01',
     categoria: 'CSRF',
-    titulo: 'Existe un token anti-CSRF',
-    detalle:
-      'Generar un token aleatorio por sesión, incluirlo en los formularios y validarlo en el servidor (cabecera X-CSRF-Token o campo _csrf).',
+    titulo: 'Protección CSRF de Apollo e imágenes',
+    detalle: 'Verificar la cookie y la cabecera de imágenes y mantener csrfPrevention en Apollo.',
     tipo: 'presente',
-    archivos: ['src'],
-    patron: /csrf/i,
+    archivos: ['src/middleware/csrf.ts'],
+    patron: /timingSafeEqual\(ba, bb\)/,
+    requisitos: {
+      'src/middleware/csrf.ts': [/randomBytes\(32\)/, /req\.get\('X-CSRF-Token'\)/, /!iguales\(cookie, enviado\)/],
+      'src/app.ts': [/X-Request-CSRF-Token/, /'X-CSRF-Token', emitirToken\(/, /'Cache-Control', 'no-store'/],
+      'src/routes/admin.routes.ts': [/requiereRol\('admin'\),\s*verificarCsrf/],
+      'src/public/js/graphql.js': [/'X-CSRF-Token': token/, /fetch\('\/api\/admin\/imagenes'/],
+      'src/graphql/servidor.ts': [/csrfPrevention:\s*true/],
+    },
     critico: true,
   },
   {
@@ -286,8 +303,8 @@ const CONTROLES: Control[] = [
     titulo: 'Las operaciones que cambian estado no se hacen con GET',
     detalle: 'Usar POST / PUT / PATCH / DELETE para crear, modificar y borrar.',
     tipo: 'presente',
-    archivos: ['src/routes'],
-    patron: /router\.(post|put|patch|delete)\(/,
+    archivos: ['src/routes/admin.routes.ts'],
+    patron: /router\.post\('\/imagenes'/,
     critico: true,
   },
 
@@ -301,8 +318,9 @@ const CONTROLES: Control[] = [
     detalle:
       'Convertir y validar los parámetros de ruta (Number / parseInt + Number.isInteger) antes de usarlos.',
     tipo: 'presente',
-    archivos: ['src/routes', 'src/validacion.ts'],
+    archivos: ['src/validacion.ts', 'src/graphql/validacion.ts'],
     patron: /Number\.isInteger|parseInt|Number\s*\(/,
+    requisitos: { 'src/graphql/validacion.ts': [/\.max\(50\b/] },
     critico: true,
   },
   {
@@ -312,8 +330,8 @@ const CONTROLES: Control[] = [
     detalle:
       'La validación tiene que estar en el servidor (no sólo en el HTML). Se recomienda un módulo src/validacion.ts con funciones de validación.',
     tipo: 'presente',
-    archivos: ['src'],
-    patron: /validac|validar|sanitiz/i,
+    archivos: ['src/graphql/resolvers/resena.ts'],
+    patron: /validar\(NuevaResenaSchema, args\)/,
     critico: true,
   },
   {
@@ -323,8 +341,8 @@ const CONTROLES: Control[] = [
     detalle:
       'Definir exactamente qué valores se aceptan (tipo de café, origen, estado del pedido, rol) en lugar de rechazar los prohibidos.',
     tipo: 'presente',
-    archivos: ['src'],
-    patron: /whitelist|lista blanca|permitidos|valoresValidos|ALLOWED|ENUM/i,
+    archivos: ['src/services/catalogo.service.ts'],
+    patron: /esValorPermitido\(variedad, VARIEDADES_PERMITIDAS\)/,
     critico: true,
   },
   {
@@ -335,7 +353,8 @@ const CONTROLES: Control[] = [
       'Validar la extensión contra una lista blanca y comprobar el tipo MIME real del archivo.',
     tipo: 'presente',
     archivos: ['src/routes/admin.routes.ts'],
-    patron: /extname|mime|extension|extensiones/i,
+    patron: /!EXTENSIONES_PERMITIDAS\.has\(extension\)/,
+    requisitos: { 'src/routes/admin.routes.ts': [/!imagenValida\(buffer, extension\)/, /randomUUID\(\)/, /flag: 'wx'/] },
     critico: true,
   },
   {
@@ -345,7 +364,8 @@ const CONTROLES: Control[] = [
     detalle: 'Verificar el tamaño del archivo antes de escribirlo en disco.',
     tipo: 'presente',
     archivos: ['src/routes/admin.routes.ts'],
-    patron: /statSync|\.size\s*[<>=]|\.length\s*[<>]|MAX_SIZE|TAMANO_MAX|SIZE_MAX|LIMITE_SIZE/i,
+    patron: /buffer\.length\s*>\s*TAMANO_MAX/,
+    requisitos: { 'src/routes/admin.routes.ts': [/TAMANO_MAX = 512 \* 1024/, /contenidoBase64\.length > Math\.ceil\(TAMANO_MAX \/ 3\)/] },
     critico: true,
   },
   {
@@ -355,7 +375,8 @@ const CONTROLES: Control[] = [
     detalle:
       'El manejador de errores debe responder con un mensaje genérico y dejar el detalle real en el log del servidor.',
     tipo: 'ausente',
-    archivos: ['src/middleware/errores.ts', 'src/app.ts'],
+    archivos: ['src/middleware/errores.ts', 'src/app.ts', 'src/graphql/seguridad.ts'],
+    requisitos: { 'src/graphql/servidor.ts': [/includeStacktraceInErrorResponses: false/] },
     patron: /stack\s*:\s*(err|error)\.stack/,
     critico: true,
   },
@@ -397,12 +418,12 @@ const CONTROLES: Control[] = [
   {
     id: 'AUTH-04',
     categoria: 'Autenticación y sesiones',
-    titulo: 'Hay protección contra fuerza bruta',
-    detalle:
-      'Aplicar rate limiting con express-rate-limit (ya instalado) sobre el endpoint de login, con límite por IP y por cuenta.',
+    titulo: 'El login limita intentos por IP',
+    detalle: 'Registrar cada intento antes de autenticar, incluidos los alias.',
     tipo: 'presente',
-    archivos: ['src'],
-    patron: /express-rate-limit|rateLimit|rate_limit/i,
+    archivos: ['src/graphql/resolvers/sesion.ts'],
+    patron: /!limiteLogin\.registrarIntento\(ctx\.ip\)/,
+    requisitos: { 'src/graphql/seguridad.ts': [/limiteLogin = new LimiteIntentos\(\{ maximo: 5, ventanaMs: 15 \* 60 \* 1000/] },
     critico: true,
   },
   {
@@ -474,8 +495,12 @@ const CONTROLES: Control[] = [
     detalle:
       'Al cerrar sesión hay que borrar la sesión del almacén del servidor, no sólo la cookie del navegador.',
     tipo: 'presente',
-    archivos: ['src/routes/auth.routes.ts'],
-    patron: /destruirSesion\s*\(|borrarSesion\s*\(|eliminarSesion\s*\(|sesiones\.delete\s*\(/,
+    archivos: ['src/graphql/resolvers/sesion.ts'],
+    patron: /logout:[^;]*ctx\.sesion\.cerrar\(\)/,
+    requisitos: {
+      'src/graphql/contexto.ts': [/destruirSesion\(req\)/],
+      'src/middleware/sesion.ts': [/sesiones\.delete\(/],
+    },
     critico: true,
   },
   {
@@ -485,8 +510,9 @@ const CONTROLES: Control[] = [
     detalle:
       'No distinguir entre "usuario inexistente" y "contraseña incorrecta": responder siempre lo mismo.',
     tipo: 'ausente',
-    archivos: ['src/routes/auth.routes.ts'],
-    patron: /no existe en el sistema|La contraseña es incorrecta|contraseña incorrecta/i,
+    archivos: ['src/graphql/resolvers/sesion.ts'],
+    patron: /no existe en el sistema|contraseña incorrecta/i,
+    requisitos: { 'src/graphql/resolvers/sesion.ts': [/errorApi\('UNAUTHENTICATED', MENSAJE_LOGIN_FALLIDO\)/] },
     critico: true,
   },
   {
@@ -503,23 +529,32 @@ const CONTROLES: Control[] = [
   {
     id: 'AUTH-14',
     categoria: 'Autenticación y sesiones',
-    titulo: 'Las rutas de administración exigen el rol admin',
-    detalle:
-      'Aplicar requiereRol("admin") a las rutas de administración: si no, cualquiera autenticado (incluso con rol "cliente") entra al panel.',
+    titulo: 'El panel y las imágenes exigen ADMIN',
+    detalle: 'Autorizar cada operación administrativa y cada campo privado antes de acceder a datos.',
     tipo: 'presente',
     archivos: ['src/routes/admin.routes.ts'],
-    patron: /requiereRol\s*\(/,
+    patron: /router\.post\('\/imagenes',\s*requiereSesion,\s*requiereRol\('admin'\)/,
+    requisitos: {
+      'src/graphql/resolvers/admin.ts': autorizaciones('usuarios', 'cambiarRol', 'facturacion',
+        'cantidadVendidaPorTipo', 'productoMasVendido', 'ticketPromedio', 'ventasPorVariedad',
+        'reportePorOrigen', 'probarConexion'),
+      'src/graphql/resolvers/productoAdmin.ts': autorizaciones('productoAdmin', 'crearProducto',
+        'actualizarProducto', 'eliminarProducto', 'precioBase', 'precioPorGramo', 'activo'),
+    },
     critico: true,
   },
   {
     id: 'AUTH-15',
     categoria: 'Autenticación y sesiones',
-    titulo: 'El rol de un usuario no se acepta sin verificar',
-    detalle:
-      'La actualización de usuarios debe comprobar el rol de quien la pide antes de cambiar el campo "rol" (escalada de privilegios).',
+    titulo: 'Se impide el cambio del propio rol',
+    detalle: 'Comparar el ID normalizado con el administrador autenticado.',
     tipo: 'presente',
-    archivos: ['src/routes/admin.routes.ts'],
-    patron: /req\.usuario\.rol\s*===|req\.usuario\.rol\s*!==|ROLES_ADMIN|ADMIN_ROLES/i,
+    archivos: ['src/graphql/resolvers/admin.ts'],
+    patron: /if \(usuarioId === admin\.id\)\s*\{\s*throw errorApi\('FORBIDDEN'/,
+    requisitos: {
+      'src/graphql/resolvers/admin.ts': autorizaciones('cambiarRol'),
+      'src/services/usuarios.service.ts': [/UPDATE usuarios SET rol = \$1 WHERE id = \$2 RETURNING id, username, rol, nombre/],
+    },
     critico: false,
   },
 
@@ -543,8 +578,8 @@ const CONTROLES: Control[] = [
     titulo: 'El comando se ejecuta sin shell y con argumentos separados',
     detalle: 'Usar spawn("ping", ["-c", "3", host], { shell: false }).',
     tipo: 'presente',
-    archivos: ['src/routes/admin.routes.ts'],
-    patron: /spawn\s*\(|execFile\s*\(/,
+    archivos: ['src/services/conexion.service.ts'],
+    patron: /spawn\('ping',\s*\['-c', '3', host\],\s*\{\s*shell:\s*false,\s*timeout:\s*10000\b/,
     critico: true,
   },
   {
@@ -554,8 +589,11 @@ const CONTROLES: Control[] = [
     detalle:
       'Sólo se permite consultar a los servidores de proveedor conocidos: el resto se rechaza.',
     tipo: 'presente',
-    archivos: ['src/routes/admin.routes.ts'],
-    patron: /whitelist|lista blanca|permitidos|HOSTS|validos/i,
+    archivos: ['src/services/conexion.service.ts'],
+    patron: /HOSTS_PERMITIDOS = \['localhost', '127\.0\.0\.1'\]/,
+    requisitos: {
+      'src/graphql/resolvers/admin.ts': [/HostSchema = z\.enum\(HOSTS_PERMITIDOS/, /probarConexion\(validar\(HostSchema, host\)\)/],
+    },
     critico: true,
   },
 
@@ -586,22 +624,38 @@ const CONTROLES: Control[] = [
   {
     id: 'CFG-03',
     categoria: 'Configuración',
-    titulo: 'El endpoint de diagnóstico está protegido',
-    detalle:
-      '/api/_diagnostico no puede quedar abierto a cualquiera: debe exigir sesión (y rol admin) o eliminarse.',
-    tipo: 'presente',
-    archivos: ['src/routes/debug.routes.ts'],
-    patron: /requiereSesion|requiereRol/,
+    titulo: 'Diagnóstico retirado de Express',
+    detalle: 'Eliminar el montaje y el router de diagnóstico.',
+    tipo: 'ausente',
+    archivos: ['src/app.ts', 'src/routes'],
+    patron: /_diagn[oó]stico|debugRoutes|debug\.routes/i,
     critico: true,
   },
   {
     id: 'CFG-04',
     categoria: 'Configuración',
-    titulo: 'El diagnóstico no filtra variables de entorno',
-    detalle: 'No devolver process.env completo ni credenciales en la respuesta.',
+    titulo: 'Sin diagnóstico ni exposición del entorno en GraphQL',
+    detalle: 'No incorporar el diagnóstico al esquema ni exponer el entorno desde resolvers.',
     tipo: 'ausente',
-    archivos: ['src/routes/debug.routes.ts'],
-    patron: /process\.env/,
+    archivos: ['src/graphql/schema.graphql', 'src/graphql/resolvers'],
+    patron: /\b_?(?:diagn[oó]stic\w*|debug)\s*[:(]|process\.env\b(?!\.NODE_ENV\s*!==\s*'test')/i,
+    critico: true,
+  },
+  {
+    id: 'GQL-01',
+    categoria: 'Configuración',
+    titulo: 'Límites, errores y validación de GraphQL',
+    detalle: 'Mantener el límite antes de Apollo y las restricciones de producción.',
+    tipo: 'presente',
+    archivos: ['src/app.ts'],
+    patron: /app\.use\('\/graphql', express\.json\(\{ limit: '100kb' \}\)/,
+    requisitos: {
+      'src/app.ts': [/app\.use\('\/graphql', errorGraphql\)/, /code: 'BAD_REQUEST'/],
+      'src/graphql/servidor.ts': [/allowBatchedHttpRequests: false/, /introspection: !opciones\.produccion/,
+        /validationRules: reglasDeValidacion\(\)/, /formatearError\([^)]*opciones\.produccion/],
+      'src/graphql/seguridad.ts': [/PROFUNDIDAD_MAXIMA = 6\b/, /MAXIMO_ALIAS = 10\b/, /COSTO_MAXIMO = 1500\b/,
+        /reglaAliasMaximo\(\)/, /reglaCostoMaximo\(\)/, /reglaProfundidadMaxima\(\)/, /ocultarSugerencias\s*\?/],
+    },
     critico: true,
   },
   {
@@ -619,17 +673,25 @@ const CONTROLES: Control[] = [
 /* ============================== evaluación ============================== */
 
 function evaluar(control: Control): Resultado {
-  const archivos = control.archivos.flatMap(listarArchivos);
+  const grupos = control.archivos.map(listarArchivos);
+  const archivos = grupos.flat();
   const hallazgos: Hallazgo[] = [];
 
   // Si el archivo a revisar no existe, el control NO puede darse por
   // cumplido: se reporta como falla para no dar un falso positivo.
-  if (archivos.length === 0) {
+  if (grupos.some(grupo => grupo.length === 0)) {
     return {
       ok: false,
       resumen: `no se encontró ${control.archivos.join(', ')} para revisar`,
       ejemplos: [],
     };
+  }
+
+  for (const [relativo, patrones] of Object.entries(control.requisitos ?? {})) {
+    const archivo = path.join(RAIZ, relativo);
+    if (!fs.existsSync(archivo) || !patrones.every(p => buscarEnArchivo(archivo, p, control.id))) {
+      return { ok: false, resumen: 'Falta una protección en ' + relativo, ejemplos: [] };
+    }
   }
 
   for (const absoluto of archivos) {

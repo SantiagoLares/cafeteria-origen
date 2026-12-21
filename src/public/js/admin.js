@@ -922,19 +922,8 @@
         lector.readAsDataURL(archivo);
       });
       if (usuario !== sesion) return;
-      const token = await fetch('/api/csrf-token', { credentials: 'same-origin' });
-      const { csrfToken } = await token.json();
+      const datos = await Origen.subirImagen(archivo.name, contenidoBase64, () => usuario === sesion);
       if (usuario !== sesion) return;
-      if (!token.ok || !csrfToken) throw new Error('No se pudo validar la solicitud.');
-      const respuesta = await fetch('/api/admin/subir-archivo', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
-        body: JSON.stringify({ nombre: archivo.name, contenidoBase64 })
-      });
-      const datos = await respuesta.json();
-      if (usuario !== sesion) return;
-      if (!respuesta.ok) throw new Error(datos.error || 'No se pudo subir el archivo.');
       feedback(caja, 'Archivo subido a ' + datos.url, true);
       $('#form-upload').reset();
     } catch (error) {
